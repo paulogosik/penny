@@ -6,15 +6,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ---
 
-## Onde paramos (02/11/2026, noite)
+## Onde paramos (03/12/2026)
 
-- **Cartão pelo bot** (PR #7, aberto): "meu cartão Nubank fecha dia 3 e vence dia 10" cadastra o cartão; o mesmo nome atualiza os dias; compra que cita cartão não cadastrado é recusada com instrução. A rota de texto do bot passou a ser `POST /api/messages/text`. Backend com 101 testes e bot com 49.
-- Feito com **testes primeiro**, a pedido do usuário: especificação → testes → revisão independente → falha contra esqueleto → código → bugs plantados.
-- **Revisão de segurança e suíte de testes** (PR #6): mergeado em 03/11/2026 01:09 UTC.
-- **Painel** fica para um segundo momento (decisão do usuário). Login já desenhado: código pelo Telegram.
-- **CD** fica para quando chegarmos no deploy (decisão do usuário).
-- PRs #1 a #6 mergeados; #7 aberto.
-- Próxima ação sugerida: mergear o #7 e testar no Telegram real (cadastrar um cartão e fazer uma compra parcelada).
+- **Bot testado de ponta a ponta no Telegram real** (Telegram Web no Chrome do usuário, backend e bot no Docker, Supabase e Gemini reais): cadastro com telefone, gasto por texto e por foto, mensagem que não é gasto, cadastro/atualização/recusa de cartão, compra parcelada e conferência pela API (gastos, parcelas, fatura e dashboard batendo).
+- O teste achou dois problemas no cartão, corrigidos no **PR #8** (aberto): o limite às vezes não era salvo e "fecha dia 40" respondia "faltou o dia". Backend com 104 testes e bot com 49.
+- **Decisões do usuário (03/12/2026):** o próximo passo é o **painel**; o deploy fica **por último**, depois do painel pronto e aprovado (talvez nem seja feito); **não** abrir para outras pessoas por enquanto (projeto pessoal), então lista de liberados, rate limit e processamento em paralelo não são prioridade.
+- **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026 (almoço, Uber, padaria pela foto e café). Ficam como dados de exemplo para o painel; apagar quando o usuário pedir.
+- PRs #1 a #7 mergeados; #8 aberto.
+- Próxima ação sugerida: mergear o #8 e definir a stack do painel (perguntar ao usuário).
 
 ---
 
@@ -26,7 +25,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - Regras: validade de 5 min, uso único, até 5 tentativas, limite de pedidos por telefone, código guardado com hash, mensagem "se não foi você, ignore".
 - O backend vai precisar do `BOT_TOKEN` no `.env` dele.
 
-### CD (deploy contínuo) — adiado
+### CD (deploy contínuo) — por último
+- Decisão do usuário (03/12/2026): só depois do painel pronto, testado e aprovado; ele ainda não sabe se o projeto vai ser publicado.
 - Falta escolher a hospedagem. O bot usa long polling, então precisa de um processo sempre ligado (VPS, Railway, Fly.io...; quase todas com custo mensal).
 - Plano: a cada merge na `main`, gerar as imagens, publicar no GHCR e atualizar o servidor. Segredos no GitHub Secrets ou no painel da hospedagem.
 - Rodando bot + backend juntos (como no `compose.yaml`), o backend não precisa ficar exposto na internet, o que contorna a falta de autenticação até o painel existir.
@@ -37,6 +37,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - Compra "no crédito" sem nome de cartão é salva sem cartão, mesmo que a pessoa tenha um só.
 
 ### Antes de expor o backend fora da máquina
+- Fora de prioridade por decisão do usuário (03/12/2026): o projeto é pessoal e não vai ser aberto para outras pessoas por enquanto.
 - **Autenticação:** hoje qualquer um que alcance o backend pode se passar por qualquer usuário via `X-Telegram-User-Id`. Trocar o resolver (`web/CurrentUserArgumentResolver`) quando o login do painel existir.
 - **Chave de API entre bot e backend** (segredo compartilhado num cabeçalho).
 - **Quem pode usar o bot** (lista de liberados) — o usuário decidiu tratar depois, junto com a criação de contas.
@@ -66,7 +67,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #7 — Cartão de crédito pelo bot (`feat/credit-card-via-bot`) — aberto em 02/11/2026
+### PR #8 — Limite e dia inválido do cartão (`fix/credit-card-limit-and-day`) — aberto em 03/12/2026
+- Origem: teste manual no Telegram real. "limite de 3000" deixava o cartão sem limite, e "fecha dia 40" respondia "faltou o dia de fechamento" em vez de dia inválido.
+- Diagnóstico com chamadas diretas ao Gemini usando o mesmo prompt e schema do backend: o backend estava certo. A IA **omitia** o campo `creditLimit` de vez em quando (na mesma frase, uma vez veio 3000 e outra o campo nem apareceu) e devolvia `null` para "dia 40" porque o prompt pedia "de 1 a 31".
+- Correção só no `GeminiExpenseClassifier`: todos os campos do schema de texto passaram a ser `required` (com `nullable`), e o prompt pede os dias exatamente como o usuário escreveu, deixando a validação para o backend (`INVALID_CREDIT_CARD_DAY`, que já existia).
+- Testes primeiro: 3 testes novos no `GeminiExpenseClassifierTest` (104 no total). Dois falharam antes da correção. O terceiro (dia fora do intervalo chega intacto ao backend) já passava e ficou de guarda. Bugs plantados (só parte dos campos obrigatória; só o fechamento corrigido no prompt) foram pegos.
+- Conferência no Gemini real: 6 de 6 rodadas com limite e "dia 40" corretos; gastos, parcelas e cadastro incompleto continuam iguais. No Telegram real: limite salvo e exibido, "dia 40" com a mensagem de dia inválido.
+
+### PR #7 — Cartão de crédito pelo bot (`feat/credit-card-via-bot`) — mergeado em 03/11/2026 01:34 UTC
 - Decisões do usuário: frase livre (sem conversa guiada); nome repetido atualiza os dias; compra que cita cartão não cadastrado é recusada com instrução.
 - Backend: `POST /api/messages/text` substitui `/api/expenses/text` e responde `{ type, expense | creditCard }`; `MessageService` decide pelo tipo que a IA devolve (`ClassifiedMessage`: gasto, cartão ou não entendido). Erros novos: `CREDIT_CARD_DETAILS_MISSING`, `INVALID_CREDIT_CARD_DAY`, `CREDIT_CARD_NOT_REGISTERED`, `MESSAGE_NOT_UNDERSTOOD`. A mensagem de parcelado sem cartão ensina a cadastrar pelo bot.
 - Gemini: no texto, `kind` + campos do cartão, e `creditCard` como texto livre; na foto, schema igual ao de antes (cartão restrito aos cadastrados, ignorado se não bater).
@@ -135,6 +143,11 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **PR empilhado:** se o PR de base for mergeado sem apagar o branch, o GitHub não redireciona o PR de cima para a `main`; conferir com `gh pr view <n> --json baseRefName` e corrigir com `gh pr edit <n> --base main`.
 - **Shell do usuário é fish**, mas os comandos do Claude rodam em zsh: em zsh, `$var:...` é tratado como modificador; usar `${var}`.
 - **Python da máquina sem certificados raiz** (SSL falha em `urllib`): usar `curl` para chamadas HTTPS em scripts.
+- **Supabase gratuito pausa o projeto** depois de cerca de uma semana parado (aconteceu entre 03/11 e 03/12/2026). Sintoma: backend `unhealthy` com `(ENOTFOUND) tenant/user postgres.<ref> not found`, e o endereço `*.supabase.co` não responde. Parar os containers e pedir ao usuário que clique em Restore project no painel do Supabase; os dados voltam intactos (o limite é 90 dias pausado).
+- **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto.** Rodadas de diagnóstico seguidas esbarram nela (429).
+- **Diagnosticar a IA sem mexer no código:** montar o mesmo corpo (prompt + `responseSchema`) num script Python, chamar com `curl` e a chave no cabeçalho lida do `backend/.env` sem imprimir. Rodar várias vezes: a saída varia entre chamadas.
+- **Teste manual no Telegram Web (Chrome do usuário):** texto pelo campo de mensagem; foto colando a imagem (`osascript -e 'set the clipboard to (read (POSIX file "<png>") as «class PNGf»)'` + `cmd+v`), porque os `input type=file` escondidos não abrem o envio.
+- **Do shell do Claude, `curl 127.0.0.1:8080` não conecta** (sandbox): chamar a API de dentro da rede do Compose com `docker compose exec -T bot wget -qO- --header "X-Telegram-User-Id: <id>" http://backend:8080/api/...`.
 
 ---
 

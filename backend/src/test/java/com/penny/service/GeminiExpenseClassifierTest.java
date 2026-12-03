@@ -227,6 +227,49 @@ class GeminiExpenseClassifierTest {
     }
 
     @Test
+    void textSchemaRequiresEveryFieldSoTheAiCannotSkipTheCardLimit() throws Exception {
+        replies.add(new Reply(200, candidate("{\"kind\":\"other\"}")));
+
+        classifier.classifyText("meu cartão inter fecha dia 5 e vence dia 12, limite de 3000", context);
+
+        JsonNode schema = received.getFirst().body().path("generationConfig").path("responseSchema");
+        List<String> properties = new ArrayList<>();
+        schema.path("properties").fieldNames().forEachRemaining(properties::add);
+        List<String> required = new ArrayList<>();
+        schema.path("required").forEach(name -> required.add(name.asText()));
+        assertThat(required).containsExactlyInAnyOrderElementsOf(properties);
+        assertThat(required).contains("creditLimit", "closingDay", "dueDay", "cardName");
+        schema.path("properties").fields().forEachRemaining(property -> {
+            if (!property.getKey().equals("kind")) {
+                assertThat(property.getValue().path("nullable").asBoolean()).as(property.getKey()).isTrue();
+            }
+        });
+    }
+
+    @Test
+    void promptAsksForTheDaysExactlyAsWrittenSoTheBackendCanRejectInvalidOnes() throws Exception {
+        replies.add(new Reply(200, candidate("{\"kind\":\"other\"}")));
+
+        classifier.classifyText("meu cartão inter fecha dia 40 e vence dia 15", context);
+
+        String prompt = received.getFirst().body().path("contents").get(0).path("parts").get(0).path("text").asText();
+        for (String field : List.of("closingDay", "dueDay")) {
+            String line = prompt.lines().filter(l -> l.strip().startsWith("- " + field + ":")).findFirst().orElseThrow();
+            assertThat(line).as(field).doesNotContain("1 a 31").contains("exatamente").contains("mesmo que não seja um dia válido");
+        }
+    }
+
+    @Test
+    void outOfRangeDaysReachTheBackendUnchanged() throws Exception {
+        replies.add(new Reply(200, candidate("{\"kind\":\"credit_card\",\"cardName\":\"Inter\",\"closingDay\":40,\"dueDay\":0}")));
+
+        ClassifiedMessage.CreditCardMessage card = (ClassifiedMessage.CreditCardMessage) classifier.classifyText("inter fecha 40 vence 0", context);
+
+        assertThat(card.closingDay()).isEqualTo(40);
+        assertThat(card.dueDay()).isEqualTo(0);
+    }
+
+    @Test
     void cardWithMissingOrNonNumericDaysHasThemEmpty() throws Exception {
         replies.add(new Reply(200, candidate("{\"kind\":\"credit_card\",\"cardName\":\"Inter\",\"closingDay\":\"cinco\"}")));
         replies.add(new Reply(200, candidate("{\"kind\":\"credit_card\",\"cardName\":\"Inter\",\"closingDay\":5.5,\"dueDay\":12}")));
