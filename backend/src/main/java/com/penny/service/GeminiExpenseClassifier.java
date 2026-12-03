@@ -38,8 +38,8 @@ public class GeminiExpenseClassifier implements ExpenseClassifier {
         %s
         Se for um cartão de crédito, preencha:
         - cardName: o nome do cartão (banco ou apelido)
-        - closingDay: o dia do mês em que a fatura fecha, de 1 a 31; null se não foi informado
-        - dueDay: o dia do mês em que a fatura vence, de 1 a 31; null se não foi informado
+        - closingDay: o dia em que a fatura fecha, exatamente o número que o usuário escreveu, mesmo que não seja um dia válido do mês (ex.: "fecha dia 40" = 40); null se não foi informado
+        - dueDay: o dia em que a fatura vence, exatamente o número que o usuário escreveu, mesmo que não seja um dia válido do mês; null se não foi informado
         - creditLimit: o limite do cartão em reais, apenas o número; null se não foi informado
 
         Mensagem do usuário: "%s"
@@ -204,7 +204,7 @@ public class GeminiExpenseClassifier implements ExpenseClassifier {
         properties.put("dueDay", Map.of("type", "INTEGER", "nullable", true));
         properties.put("creditLimit", Map.of("type", "NUMBER", "nullable", true));
 
-        return Map.of("type", "OBJECT", "properties", properties, "required", List.of("kind"));
+        return Map.of("type", "OBJECT", "properties", properties, "required", List.copyOf(properties.keySet()));
     }
 
     private Map<String, Object> receiptSchema(ClassificationContext context) {

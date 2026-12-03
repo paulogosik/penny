@@ -24,7 +24,7 @@
 
 O **diferencial principal** é a IA para categorização automática de gastos — as categorias são gerenciadas pelo próprio usuário no painel.
 
-## Estado atual (novembro 2026)
+## Estado atual (dezembro 2026)
 
 ### `backend/` — pronto para o bot e para o painel
 - Stack: **Java 21 (target) + Spring Boot 3.5.16 + Maven**, Spring Web, Spring Data JPA, Flyway, Bean Validation, Actuator.
@@ -33,7 +33,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - API completa para o bot (cadastro no `/start`, mensagem de texto — gasto ou cadastro de cartão — e gasto por foto) e para o painel (CRUD de categorias, gastos, rendas, cartões, parcelamentos, recorrências, metas, fatura do cartão e dashboard). Ver tabela de endpoints abaixo.
 - IA: Gemini **`gemini-flash-lite-latest`**, com categorias e cartões do próprio usuário, data no fuso do usuário, detecção de parcelas e cartão, reconhecimento de cadastro de cartão no texto, e nova tentativa automática em erros temporários (429/5xx).
 - Gastos fixos e renda mensal são **gerados automaticamente** (agendador de hora em hora + na subida da aplicação).
-- **101 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS e chave do Gemini.
+- **104 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS e chave do Gemini.
 
 ### `bot/` — integrado ao backend
 - Stack: **Node.js + TypeScript** (ESM), **grammy** v1.41.1, **dotenv**.
@@ -164,6 +164,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - **Provider de IA: Google Gemini**, modelo **`gemini-flash-lite-latest`** (decisão de outubro/2026).
   - Chamada via HTTP direto com o `RestClient` (sem SDK), chave no cabeçalho `x-goog-api-key` (não na URL).
   - Saída estruturada com `responseSchema`. No texto, a IA diz o tipo da mensagem (`kind`: `expense`, `credit_card` ou `other`); `category` é **enum com as categorias do próprio usuário** e `creditCard` é texto livre (o nome citado), conferido pelo backend. Na foto, `creditCard` é enum com os cartões do usuário.
+  - No schema do texto **todos os campos são `required`** (com `nullable`): a IA precisa devolver cada campo, mesmo vazio, e não pula o limite do cartão. Os dias do cartão vêm **como o usuário escreveu** ("dia 40" = 40), e quem valida o intervalo é o backend.
   - Motivo da troca: em out/2026 toda a linha Flash principal (`gemini-flash-latest`, `3-flash-preview`, `3.5`/`3.6`/`3.7`/`3.8-flash`) respondia 503 por sobrecarga; a linha Flash-Lite estava estável. Alias continua evitando 404 quando o Google aposenta versões.
   - Nova tentativa automática (até 3, backoff 1s/2s) em 429/500/502/503/504; erros 4xx não são repetidos.
   - Saída da IA tratada como não confiável: categoria só vale se for do próprio usuário e estiver ativa (senão "Outros"); cartão citado no texto que não é um cartão ativo do usuário → `CREDIT_CARD_NOT_REGISTERED` (na foto, é ignorado); valor acima de 9.999.999.999,99 → `AMOUNT_TOO_LARGE`, descrição cortada em 200 caracteres, parcelas acima de 99 recusadas.
@@ -265,13 +266,17 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - **`node --test` não roda o TypeScript do bot direto** (os imports usam `.js`): os testes são compilados antes com `tsconfig.test.json`.
 - **`jsonPath(...).doesNotExist()` passa quando o campo vem `null`:** para garantir que o campo não aparece, usar `assertThat(body(...).has("campo")).isFalse()`.
 - **Porta `"8080:8080"` no Compose abre para a rede toda** (o Docker Desktop publica em `0.0.0.0`): usar `"127.0.0.1:8080:8080"`.
+- **Gemini omitia campos opcionais do schema** (o limite do cartão sumia de vez em quando): todos os campos do schema de texto viraram `required` com `nullable`.
+- **Prompt com faixa de valores ("de 1 a 31") fazia a IA devolver `null` para dia inválido**, e o bot respondia "faltou o dia": a IA devolve o número como escrito e o backend valida.
+- **Supabase gratuito pausa o projeto após cerca de uma semana sem uso:** o backend falha com `(ENOTFOUND) tenant/user postgres.<ref> not found`; parar os containers e reativar no painel do Supabase (Restore project).
+- **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto:** testes manuais em sequência esbarram nela (429), e a nova tentativa automática ajuda só em parte.
 
 ---
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Painel (segundo momento):** definir stack; login com código pelo Telegram; consumir a API existente.
-- **CD:** escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
+- **Painel (próximo passo):** definir stack; login com código pelo Telegram; consumir a API existente.
+- **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
 - **Backend:** rotas do login por código + sessão do painel (trocar o resolver de usuário), chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.
 
