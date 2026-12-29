@@ -226,12 +226,19 @@ public class ExpenseService {
     }
 
     private void apply(User user, Expense expense, ExpenseRequest request) {
-        CreditCard card = lookup.optionalActiveCreditCard(user, request.creditCardId());
-        expense.setCategory(lookup.activeExpenseCategory(user, request.categoryId()));
+        ExpenseCategory currentCategory = expense.getCategory();
+        if (currentCategory == null || !currentCategory.getId().equals(request.categoryId())) {
+            expense.setCategory(lookup.activeExpenseCategory(user, request.categoryId()));
+        }
+        CreditCard currentCard = expense.getCreditCard();
+        boolean sameCard = Objects.equals(currentCard == null ? null : currentCard.getId(), request.creditCardId());
+        CreditCard card = sameCard ? currentCard : lookup.optionalActiveCreditCard(user, request.creditCardId());
+        if (!sameCard || !request.occurredOn().equals(expense.getOccurredOn())) {
+            expense.chargeTo(card, card == null ? null : CreditCardBilling.billingMonth(card, request.occurredOn()));
+        }
         expense.setAmount(request.amount());
         expense.setDescription(request.description().strip());
         expense.setOccurredOn(request.occurredOn());
-        expense.chargeTo(card, card == null ? null : CreditCardBilling.billingMonth(card, request.occurredOn()));
     }
 
     private Expense find(User user, UUID id) {
