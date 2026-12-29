@@ -1,8 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
+import { MotionGlobalConfig } from "motion/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 configure({ asyncUtilTimeout: 5000 });
+MotionGlobalConfig.skipAnimations = true;
+
+window.matchMedia = (consulta: string) =>
+  ({ matches: consulta.includes("reduce"), media: consulta, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
 
 const abertosPor = new WeakMap<HTMLDialogElement, Element | null>();
 

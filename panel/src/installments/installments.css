@@ -1,0 +1,117 @@
+.items > li:has(.coin-strip) {
+  padding-block: 18px;
+}
+
+.coin-row,
+.items details {
+  grid-column: 2 / -1;
+}
+
+.coin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.coin-strip {
+  display: flex;
+  min-width: 0;
+  padding-right: 9px;
+}
+
+.coin-strip > span {
+  flex: 0 1 30px;
+  min-width: 3px;
+  height: 30px;
+}
+
+.coin-strip > span::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin-top: -2px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: #cfdcf8;
+}
+
+.coin-strip > span[data-billed="true"]::before {
+  background:
+    radial-gradient(circle, var(--orange) 52%, #ffa35f 56%);
+  animation: coin-pop 560ms var(--spring) backwards;
+  animation-delay: min(calc(var(--order) * 55ms + 180ms), 1200ms);
+}
+
+.coin-strip[data-dense="true"] {
+  flex: 1 1 100%;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 14px;
+}
+
+.coin-strip[data-dense="true"] > span {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+}
+
+.coin-strip[data-dense="true"] > span::before {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  animation: none;
+}
+
+.coin-strip[data-dense="true"] > span[data-billed="true"]::before {
+  background: var(--orange);
+}
+
+@keyframes coin-pop {
+  from {
+    transform: translateY(-26px) scale(0.2);
+  }
+}
+
+.items summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--blue-deep);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.items details ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+  padding: 4px 0 10px;
+}
+
+.items details li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.items details li span:nth-child(2) {
+  flex: 1;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .coin-row,
+  .items details {
+    grid-column: 1 / -1;
+  }
+}

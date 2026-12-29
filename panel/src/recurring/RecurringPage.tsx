@@ -1,5 +1,6 @@
 import { api } from "../api/client";
 import type { RecurringExpense, RecurringIncome } from "../api/types";
+import { CoinBadge } from "../components/CoinBadge";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { Heading } from "../components/Heading";
 import { EditAndDelete, Item, Items } from "../components/Items";
@@ -10,8 +11,10 @@ import { formatDate } from "../lib/format";
 import { useActions } from "../lib/useActions";
 import { useLoad } from "../lib/useLoad";
 import { useTitle } from "../lib/useTitle";
+import { DayStrip } from "./DayStrip";
 import { FixedExpenseDialog } from "./FixedExpenseDialog";
 import { FixedIncomeDialog } from "./FixedIncomeDialog";
+import "./recurring.css";
 
 export function RecurringPage() {
   useTitle("Recorrentes");
@@ -51,17 +54,21 @@ function FixedExpenses() {
               {rules.length === 0 ? (
                 <Empty title="Nenhum gasto fixo.">Aluguel, internet e assinaturas entram sozinhos todo mês.</Empty>
               ) : (
-                <Items label="Gastos fixos">
-                  {rules.map((rule) => (
-                    <Item
-                      key={rule.id}
-                      name={rule.description}
-                      details={[rule.categoryName, rule.creditCardName, ...schedule(rule), !rule.active && "Pausado"]}
-                      amount={rule.amount}
-                      actions={<EditAndDelete name={rule.description} onEdit={() => actions.edit(rule)} onDelete={() => actions.remove(rule)} />}
-                    />
-                  ))}
-                </Items>
+                <>
+                  <DayStrip rules={rules} tone="expense" />
+                  <Items label="Gastos fixos">
+                    {rules.map((rule) => (
+                      <Item
+                        key={rule.id}
+                        media={<CoinBadge name={rule.categoryName} />}
+                        name={rule.description}
+                        details={[rule.categoryName, rule.creditCardName, ...schedule(rule), !rule.active && "Pausado"]}
+                        amount={rule.amount}
+                        actions={<EditAndDelete name={rule.description} onEdit={() => actions.edit(rule)} onDelete={() => actions.remove(rule)} />}
+                      />
+                    ))}
+                  </Items>
+                </>
               )}
             </Results>
             {(actions.creating || actions.editing) && (
@@ -110,17 +117,21 @@ function FixedIncomes() {
               {rules.length === 0 ? (
                 <Empty title="Nenhuma renda fixa.">Salário e aluguel recebido entram sozinhos todo mês.</Empty>
               ) : (
-                <Items label="Rendas fixas">
-                  {rules.map((rule) => (
-                    <Item
-                      key={rule.id}
-                      name={rule.description}
-                      details={[rule.categoryName, ...schedule(rule), !rule.active && "Pausada"]}
-                      amount={rule.amount}
-                      actions={<EditAndDelete name={rule.description} onEdit={() => actions.edit(rule)} onDelete={() => actions.remove(rule)} />}
-                    />
-                  ))}
-                </Items>
+                <>
+                  <DayStrip rules={rules} tone="income" />
+                  <Items label="Rendas fixas">
+                    {rules.map((rule) => (
+                      <Item
+                        key={rule.id}
+                        media={<CoinBadge name={rule.categoryName} />}
+                        name={rule.description}
+                        details={[rule.categoryName, ...schedule(rule), !rule.active && "Pausada"]}
+                        amount={rule.amount}
+                        actions={<EditAndDelete name={rule.description} onEdit={() => actions.edit(rule)} onDelete={() => actions.remove(rule)} />}
+                      />
+                    ))}
+                  </Items>
+                </>
               )}
             </Results>
             {(actions.creating || actions.editing) && (

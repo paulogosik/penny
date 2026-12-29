@@ -1,15 +1,20 @@
 import { api } from "../api/client";
 import type { InstallmentPlan } from "../api/types";
+import { CoinBadge } from "../components/CoinBadge";
 import { Heading } from "../components/Heading";
 import { EditAndDelete, Item, Items } from "../components/Items";
 import { Loaded } from "../components/Loaded";
 import { Notice } from "../components/Notice";
 import { Empty, Results } from "../components/Results";
 import { formatDate, formatMoney, formatMonth } from "../lib/format";
+import { billedCount, describeBilled } from "../lib/installments";
+import { currentMonth } from "../lib/month";
 import { useActions } from "../lib/useActions";
 import { useLoad } from "../lib/useLoad";
 import { useTitle } from "../lib/useTitle";
+import { useSession } from "../session";
 import { DeletePlanDialog } from "./DeletePlanDialog";
+import "./installments.css";
 
 export function InstallmentsPage() {
   useTitle("Parcelamentos");
@@ -52,11 +57,14 @@ export function InstallmentsPage() {
 
 function Plan({ plan, onDelete }: { plan: InstallmentPlan; onDelete: () => void }) {
   const { description, installments, installmentsCount } = plan;
+  const { user } = useSession();
   const lastBill = installments.at(-1)?.billingMonth;
+  const billed = billedCount(plan, currentMonth(user.timezone));
 
   return (
     <Item
       name={description}
+      media={<CoinBadge name={plan.categoryName} />}
       details={[
         plan.categoryName,
         plan.creditCardName,
@@ -66,6 +74,14 @@ function Plan({ plan, onDelete }: { plan: InstallmentPlan; onDelete: () => void 
       amount={plan.totalAmount}
       actions={<EditAndDelete name={description} onDelete={onDelete} />}
     >
+      <div className="coin-row">
+        <span className="coin-strip" data-dense={installmentsCount > 24} aria-hidden="true">
+          {installments.map(({ id }, index) => (
+            <span key={id} data-billed={index < billed} style={{ "--order": index }} />
+          ))}
+        </span>
+        <p className="hint">{describeBilled(billed, installmentsCount)}</p>
+      </div>
       <details>
         <summary>Ver parcelas de {description}</summary>
         <ol aria-label={`Parcelas de ${description}`}>

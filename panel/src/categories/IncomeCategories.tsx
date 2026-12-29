@@ -1,5 +1,6 @@
 import { api } from "../api/client";
 import type { IncomeCategory } from "../api/types";
+import { CoinBadge } from "../components/CoinBadge";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { Heading } from "../components/Heading";
 import { EditAndDelete, Item, Items } from "../components/Items";
@@ -25,11 +26,12 @@ export function IncomeCategories() {
             {categories.length === 0 ? (
               <Empty title="Nenhuma categoria de renda." />
             ) : (
-              <Items label="Categorias de renda">
+              <Items label="Categorias de renda" look="tiles">
                 {categories.map((category) => (
                   <Item
                     key={category.id}
                     name={category.name}
+                    media={<CoinBadge name={category.name} />}
                     details={[]}
                     actions={<EditAndDelete name={category.name} onEdit={() => actions.edit(category)} onDelete={() => actions.remove(category)} />}
                   />

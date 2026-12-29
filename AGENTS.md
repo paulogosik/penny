@@ -8,7 +8,7 @@
 
 - **`bot/`** — Bot do Telegram (Node.js) onde o usuário registra gastos (texto ou foto).
 - **`backend/`** — API REST em Java (Spring Boot) responsável pela IA, persistência e regras de negócio.
-- **`panel/`** — Painel web (React + Vite + TypeScript): todas as funcionalidades planejadas prontas (login, resumo, gastos, rendas, cartões, faturas, parcelamentos, recorrentes, metas e categorias). **Falta a reforma visual**, pedida pelo usuário.
+- **`panel/`** — Painel web (React + Vite + TypeScript): todas as funcionalidades planejadas prontas (login, resumo, gastos, rendas, cartões, faturas, parcelamentos, recorrentes, metas e categorias), com identidade visual própria em volta do mascote.
 
 ## Visão do produto
 
@@ -34,7 +34,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Login do painel** sem senha: código de 6 dígitos pelo Telegram e sessão de 30 dias em cookie (`/api/auth/*`).
 - IA: Gemini **`gemini-flash-lite-latest`**, com categorias e cartões do próprio usuário, data no fuso do usuário, detecção de parcelas e cartão, reconhecimento de cadastro de cartão no texto, e nova tentativa automática em erros temporários (429/5xx).
 - Gastos fixos e renda mensal são **gerados automaticamente** (agendador de hora em hora + na subida da aplicação).
-- **168 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
+- **172 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
 
 ### `bot/` — integrado ao backend
 - Stack: **Node.js + TypeScript** (ESM), **grammy** v1.41.1, **dotenv**.
@@ -45,17 +45,17 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Só responde em conversa privada**; em grupos fica em silêncio.
 - **49 testes** com o `node:test` (`npm test`), sem rede: Telegram e backend falsos.
 
-### `panel/` — funcionalidades completas, visual provisório
-- Stack: **React 19 + Vite 8 + TypeScript** (ESM) e **react-router** (modo declarativo), sem biblioteca de estado ou de componentes. Site estático servido por **nginx**, que também faz o proxy de `/api`.
+### `panel/` — funcionalidades completas, com identidade própria
+- Stack: **React 19 + Vite 8 + TypeScript** (ESM), **react-router** (modo declarativo) e **motion** (animação), sem biblioteca de estado, de componentes ou de gráficos. Site estático servido por **nginx**, que também faz o proxy de `/api`.
 - **Login:** telefone (Brasil por padrão, `+` para outros países) → código do Telegram → dashboard. Reenvio liberado após 60 s; "Já tenho um código" para quem recarregou a página.
-- **Dashboard:** gastos, renda e saldo; gastos por categoria; orçamentos; faturas. Navegação por mês, tema claro e escuro, celular.
+- **Dashboard:** o "visor" (gastos em número grande, ritmo do mês contra o anterior, renda, saldo e a frase do Penny), cofre de moedas por categoria, orçamentos como líquido, faturas como cartões e seis meses de entrou e saiu. Navegação por mês e celular.
 - **Gastos (`/gastos`):** lista do mês com filtros de categoria e cartão e paginação, tudo no endereço; editar e excluir em diálogo. Parcela não se edita; excluir remove o parcelamento inteiro.
 - **Novo gasto:** com 1 parcela cria um gasto; de 2 a 99, um parcelamento (o valor digitado é o total, e precisa de cartão).
 - **Rendas (`/rendas`)**, **Cartões (`/cartoes`)** com a fatura de cada mês (`/cartoes/<id>`), **Parcelamentos (`/parcelamentos`)**, **Recorrentes (`/recorrentes`)**, com gastos e rendas fixos, e **Metas (`/metas`)**.
 - **Categorias (`/categorias`):** de gasto (com orçamento) e de renda.
-- **Visual provisório:** o usuário acha feio e sem identidade e vai reformar depois das funcionalidades (dez/2026). Não polir o visual atual; perguntar a direção antes de redesenhar.
+- **Identidade visual (dez/2026):** branco azulado, azul e laranja vivo, tirados da logo do robô. O Penny é um personagem vivo: olhos seguem o mouse, pisca, muda de humor e engole uma moeda quando algo é salvo. Ver "Identidade visual do painel" em Decisões.
 - Ainda não há: cor das categorias (guardada, sem tela), restaurar item removido (a API não tem) e editar compra pela fatura.
-- **612 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
+- **665 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
 
 ### Infra
 - **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`, `panel/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080` e o painel só em `127.0.0.1:8081`.
@@ -131,15 +131,16 @@ panel/
 │   ├── session.ts       # contexto com a pessoa logada e o aviso de sessão vencida
 │   ├── api/             # client.ts (único ponto de contato com o backend, ApiError) e types.ts (contrato)
 │   ├── login/           # LoginPage, PhoneStep, CodeStep, ResendButton
-│   ├── dashboard/       # DashboardPage, Totals, CategoryTable, BudgetList, BillList
+│   ├── penny/           # o mascote: Penny (corpo e moeda), Face (expressões), useGaze e useBlink
+│   ├── dashboard/       # DashboardPage, Visor, PaceChart, CategoryTable, CoinJar, BudgetList, BillList, History
 │   ├── expenses/        # ExpensesPage (opções), ExpenseBrowser (lista e endereço), filtros, tabela, paginação e ExpenseDialog
 │   ├── incomes/ cards/ installments/ recurring/ goals/ categories/  # uma pasta por assunto: página, diálogo e o que for só dela
-│   ├── components/      # AppShell (topo e menu), FormDialog, ConfirmDelete, Loaded, Results, Items, Heading, Notice, MonthNav, campos
-│   ├── lib/             # useLoad, useActions, useMonth, useTitle, validate.ts, options.ts, phone.ts, format.ts, money.ts e month.ts
-│   └── styles.css       # cores dos dois temas em variáveis CSS e layout
+│   ├── components/      # AppShell (barra lateral e menu do celular), FormDialog, ConfirmDelete, Loaded, Results, Items, Heading, Notice, MonthNav, campos, Tank (líquido), CoinBadge, Tilt e RollingMoney
+│   ├── lib/             # useLoad, useActions, useMonth, useTitle, validate.ts, options.ts, phone.ts, format.ts, money.ts, month.ts e a lógica do visual: coins.ts (física), pace.ts (ritmo), mood.ts (humor e frase), installments.ts, reactions.ts, categoryIcon.ts
+│   └── styles/          # base.css (cores e controles), shell.css, lists.css, visor.css, dialog.css; o CSS de uma tela só fica ao lado dela
 └── test/
     ├── support/         # BackendFalso (troca o fetch), dados de exemplo e atalhos de tela
-    ├── *.test.tsx       # telas, em jsdom: login, sessão, navegação, uma por tela e `regras-comuns` (carregar, 401, criar, editar e excluir de todos os recursos)
+    ├── *.test.tsx       # telas, em jsdom: login, sessão, navegação, `visual` (interações do resumo, do menu e do Penny), uma por tela e `regras-comuns` (carregar, 401, criar, editar e excluir de todos os recursos)
     └── *.test.ts        # em Node: telefone, dinheiro, meses, formatos, cliente HTTP e proxy do Vite
 ```
 
@@ -199,7 +200,7 @@ O **bot** se identifica pelo cabeçalho **`X-Telegram-User-Id`**; o **painel**, 
 | `GET` `POST` `PUT` `DELETE` | `/api/incomes` | Rendas |
 | `GET` `POST` `PUT` `DELETE` | `/api/recurring-expenses`, `/api/recurring-incomes` | Gastos fixos e renda fixa |
 | `GET` `POST` `PUT` `DELETE` | `/api/goals` | Metas |
-| `GET` | `/api/dashboard?month=yyyy-MM` | Resumo do mês |
+| `GET` | `/api/dashboard?month=yyyy-MM` | Resumo do mês, com gasto por dia (`daily`, `previousDaily`) e os últimos 6 meses (`history`) |
 | `GET` | `/actuator/health` | Healthcheck |
 
 Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 500 (`INTERNAL_ERROR`, sem detalhes internos; a exceção vai só para o log).
@@ -276,6 +277,14 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Cada seção carrega a lista e as opções dos seus formulários juntas: se uma falhar, a seção mostra a falha, nunca um formulário pela metade.
   - Trocar de mês cancela o pedido anterior e mantém os dados antigos esmaecidos até a resposta; se falhar, eles saem da tela.
   - Porta **8081** no Compose (a 3000 costuma estar ocupada por outros projetos).
+- **Identidade visual do painel (dez/2026, pedido do usuário):** moderno, descontraído, com animações que façam sentido e gráficos diferentes, sem excesso de informação.
+  - **Conceito:** a tela escura do rosto do Penny (o "visor") é a superfície dos gráficos; moeda, líquido e cartão são os objetos que se repetem em todas as telas. Tela nova reaproveita esses três antes de inventar outro.
+  - **Cores** em `styles/base.css`: papel `#e9effb`, azul `#2b5cf0`, laranja `#ff7a1a`, coral `#dc2947` só para o que estourou, tinta `#0d1738`, visor `#0f1836`. Texto sobre laranja é sempre a tinta escura (branco não tem contraste). Fontes **Gabarito** (títulos e números) e **Onest** (texto), servidas pelo próprio site.
+  - **Só tema claro:** o escuro automático saiu para a identidade aparecer sempre. Se voltar, precisa de desenho próprio.
+  - **Laranja marca uma coisa por vez:** a ação principal, a maior categoria ou o "saiu". Não usar como enfeite.
+  - **Mascote em camadas** (`public/penny-corpo.webp` sem moeda e sem rosto, `penny-moeda.webp`): rosto em SVG por cima. A logo original está fora do repositório, em `Downloads/new_penny.jpeg` do usuário.
+  - **Nada depende de animação para aparecer:** entradas de página e de lista são CSS; o `motion` fica para o que precisa dele. Com "reduzir movimento", tudo aparece parado e completo; espera entre itens de lista tem teto (`min(…)`), senão listas longas ficam invisíveis por segundos.
+  - **Todo gráfico tem o dado em texto:** o cofre de moedas é `aria-hidden` porque a tabela ao lado traz os valores; o gráfico de ritmo é um `slider` que anda com as setas e diz o valor de cada dia.
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
 
 ## Decisões de estrutura
@@ -298,7 +307,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - Sem SDK do Gemini e sem lib de `.env`: `RestClient` + Jackson + `spring.config.import`.
 - **Bot sem lib de teste:** `node:test` + `node:assert/strict` do próprio Node; os testes são compilados pelo `tsc` (`tsconfig.test.json` → `build-test/`), sem depender do `ts-node`.
 
-- **Painel:** `react`, `react-dom`, `react-router` (páginas e filtros no endereço), `vite`, `@vitejs/plugin-react`, `typescript` (5.9, a mesma linha do bot), `vitest`, `jsdom` e Testing Library. Gráficos em HTML/CSS, sem biblioteca. Imagem final `nginxinc/nginx-unprivileged` (não roda como root).
+- **Painel:** `react`, `react-dom`, `react-router` (páginas e filtros no endereço), `vite`, `@vitejs/plugin-react`, `typescript` (5.9, a mesma linha do bot), `vitest`, `jsdom` e Testing Library. `motion` (animação com molas; usar `motion/react`, não `motion/react-m`), `lucide-react` (ícones) e `@fontsource-variable/gabarito` e `onest` (fontes locais, por causa da CSP). Gráficos em SVG, HTML e CSS, sem biblioteca. Imagem final `nginxinc/nginx-unprivileged` (não roda como root).
 
 ## Padrões de código
 - **Sem comentários no código**, em nenhum arquivo (inclusive testes e configs). Pendências ficam no `MEMORY.md`, não em `TODO` no código.
@@ -312,7 +321,8 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Código em inglês, textos da tela e descrições de teste em português. Um componente por arquivo, com subcomponentes pequenos no mesmo arquivo.
   - Erro mostrado é o `message` do backend; decisão de tela só por `code` ou `status`.
   - Datas `yyyy-MM-dd` nunca passam por `new Date()` local (voltariam um dia no fuso do Brasil). Os testes rodam em `America/Sao_Paulo` para pegar isso.
-  - Cores só por variável CSS, com valor para os dois temas; verde para dados, âmbar e vermelho só para situação do orçamento, sempre com ícone e texto.
+  - Cores só por variável CSS. Coral e laranja de aviso sempre com ícone e texto, nunca só a cor.
+  - Lógica do visual (física, ritmo, humor) em `lib/`, sem React, com teste próprio; o componente só desenha.
   - Leitura de dados sempre por `useLoad(chave, função)` com `<Loaded>`: cancela o pedido anterior, trata 401, falha e "Tentar de novo". Tela nova não reimplementa isso.
   - Criar e editar em `FormDialog` (com `creating` na criação), excluir em `ConfirmDelete`, estado dos três em `useActions(recarregar)`. Validação com as funções de `lib/validate.ts`, que lançam `FieldError(campo, mensagem)`; o `name` do campo é o que recebe foco e `aria-invalid`.
   - Recurso novo entra na tabela de `regras-comuns.test.tsx`; só o que é próprio dele vai em um arquivo separado.
@@ -331,7 +341,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest`, `PlatformSecurityTest`, `LoginCodeRequestTest`, `LoginVerificationTest` e `PanelSessionTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
   - **Funcionalidade nova começa pelos testes** (pedido do usuário, nov/2026): especificação → testes → revisão independente dos testes (agente que só vê a especificação e os testes) → rodar contra um esqueleto só com tipos e ver falhar → código → plantar bugs para conferir que os testes pegam.
   - Bot: `test/*.test.ts` com descrições em português; `TelegramFalso` captura as chamadas à Bot API, `BackendFalso` é um servidor HTTP local, `interceptarDownloads` simula o download de fotos e `capturarErros` silencia e lê o `console.error`.
-  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas, `eco()` devolve o que foi enviado e `arquivaveis()` só devolve os removidos quando a chamada pede. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
+  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas, `eco()` devolve o que foi enviado e `arquivaveis()` só devolve os removidos quando a chamada pede. Os testes rodam como "reduzir movimento"; só `cofre-animado.test.tsx` liga a animação, com `requestAnimationFrame` falso. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
 - **CI:** o profile `test` define `BOT_TOKEN` e `GEMINI_API_KEY`, então configuração que falta em produção só aparece no job `docker`, que sobe a imagem de verdade. Testes nunca podem depender de segredos ou serviços externos reais (Gemini, Supabase, Telegram) — senão quebram no GitHub Actions. Um PR só vai para merge com o CI verde.
 
 ## Problemas e soluções
@@ -357,13 +367,17 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - **Supabase gratuito pausa o projeto após cerca de uma semana sem uso:** o backend falha com `(ENOTFOUND) tenant/user postgres.<ref> not found`; parar os containers e reativar no painel do Supabase (Restore project).
 - **Cookies de `localhost` valem para todas as portas:** o navegador manda ao Penny os cookies de outros projetos locais, e vice-versa. Ao depurar, nunca listar `document.cookie`; conferir só o nome esperado.
 - **Testes do painel estourando o tempo todos juntos** costuma ser a máquina sobrecarregada (`uptime` com carga muito acima do número de núcleos), não o código: esperar ou rodar com `npx vitest run --maxWorkers=2`.
+- **Tela do painel em branco com o `motion/react-m`:** esses componentes só animam dentro de `LazyMotion`; sem ele, param no estado inicial (`opacity: 0`). Usar `motion/react`.
+- **`pathLength` do `motion` com `vector-effect: non-scaling-stroke`** desenha pedaços soltos da linha: revelar com `clip-path`.
+- **Vite embute arquivos pequenos como `data:`**, e a CSP bloqueia fonte assim: `build.assetsInlineLimit: 0`.
+- **Navegador embutido do app não roda animações com a janela fechada:** para conferir movimento, usar o Chrome.
 - **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto:** testes manuais em sequência esbarram nela (429), e a nova tentativa automática ajuda só em parte.
 
 ---
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Reforma visual do painel (próximo passo):** o usuário quer uma identidade própria. Começar perguntando a direção.
+- **Painel:** ouvir o usuário sobre o visual novo, usar com a conta real e ajustar.
 - **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
 - **Backend:** chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit, inclusive por IP no login), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.

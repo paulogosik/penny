@@ -1,4 +1,5 @@
 import type { CreditCard, ExpenseCategory } from "../api/types";
+import { CreateButton } from "../components/Heading";
 import { SelectField } from "../components/SelectField";
 
 interface Props {
@@ -38,9 +39,7 @@ export function ExpenseFilters({ categories, cards, categoryId, creditCardId, on
           Limpar filtros
         </button>
       )}
-      <button type="button" className="button primary" onClick={onCreate}>
-        Novo gasto
-      </button>
+      <CreateButton label="Novo gasto" onClick={onCreate} />
     </div>
   );
 }

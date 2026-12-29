@@ -54,6 +54,15 @@ public interface ExpenseRepository extends JpaRepository<Expense, UUID>, JpaSpec
     BigDecimal sumByUserAndPeriod(User user, LocalDate start, LocalDate end);
 
     @Query("""
+        select new com.penny.repository.AmountByDay(e.occurredOn, sum(e.amount))
+        from Expense e
+        where e.user = :user and e.occurredOn between :start and :end
+        group by e.occurredOn
+        order by e.occurredOn
+        """)
+    List<AmountByDay> sumByDay(User user, LocalDate start, LocalDate end);
+
+    @Query("""
         select new com.penny.repository.AmountByKey(e.category.id, sum(e.amount))
         from Expense e
         where e.user = :user and e.occurredOn between :start and :end

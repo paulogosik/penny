@@ -9,7 +9,9 @@ import { useTitle } from "../lib/useTitle";
 import { BillList } from "./BillList";
 import { BudgetList } from "./BudgetList";
 import { CategoryTable } from "./CategoryTable";
-import { Totals } from "./Totals";
+import { History } from "./History";
+import { Visor } from "./Visor";
+import "./dashboard.css";
 
 export function DashboardPage() {
   useTitle("Resumo");
@@ -33,14 +35,13 @@ export function DashboardPage() {
       <Loaded load={dashboard}>
         {(data) => (
           <section className="summary" aria-label="Resumo do mês" aria-busy={dashboard.loading}>
-            <Totals data={data} />
+            <Visor data={data} />
+            <CategoryTable month={data.month} categories={data.byCategory} totalExpenses={data.totalExpenses} />
             <div className="columns">
-              <CategoryTable categories={data.byCategory} totalExpenses={data.totalExpenses} />
-              <div className="side">
-                <BudgetList categories={data.byCategory} />
-                <BillList bills={data.creditCardBills} />
-              </div>
+              <BudgetList categories={data.byCategory} />
+              <BillList month={data.month} bills={data.creditCardBills} />
             </div>
+            <History month={data.month} history={data.history} onOpen={(next) => setParams({ mes: next })} />
           </section>
         )}
       </Loaded>

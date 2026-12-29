@@ -1,6 +1,8 @@
 import { api } from "../api/client";
 import type { Income } from "../api/types";
+import { CoinBadge } from "../components/CoinBadge";
 import { ConfirmDelete } from "../components/ConfirmDelete";
+import { CreateButton } from "../components/Heading";
 import { EditAndDelete, Item, Items } from "../components/Items";
 import { Loaded } from "../components/Loaded";
 import { MonthNav } from "../components/MonthNav";
@@ -37,29 +39,26 @@ export function IncomesPage() {
       <Loaded load={list}>
         {({ incomes, categories }) => (
           <>
-            <div className="heading">
-              <button type="button" className="button primary" onClick={actions.create}>
-                Nova renda
-              </button>
-            </div>
             <Results label="Rendas do mês" busy={list.loading}>
+              <div className="results-bar">
+                {incomes.length > 0 && <p className="count">{incomes.length === 1 ? "1 renda" : `${incomes.length} rendas`}</p>}
+                <CreateButton label="Nova renda" onClick={actions.create} />
+              </div>
               {incomes.length === 0 ? (
                 <Empty title="Nenhuma renda neste mês." />
               ) : (
-                <>
-                  <p className="count">{incomes.length === 1 ? "1 renda" : `${incomes.length} rendas`}</p>
-                  <Items label="Rendas">
-                    {incomes.map((income) => (
-                      <Item
-                        key={income.id}
-                        name={income.description}
-                        details={[income.categoryName, income.recurringIncomeId && "Renda fixa", formatDate(income.receivedOn)]}
-                        amount={income.amount}
-                        actions={<EditAndDelete name={income.description} onEdit={() => actions.edit(income)} onDelete={() => actions.remove(income)} />}
-                      />
-                    ))}
-                  </Items>
-                </>
+                <Items label="Rendas">
+                  {incomes.map((income) => (
+                    <Item
+                      key={income.id}
+                      media={<CoinBadge name={income.categoryName} />}
+                      name={income.description}
+                      details={[income.categoryName, income.recurringIncomeId && "Renda fixa", formatDate(income.receivedOn)]}
+                      amount={income.amount}
+                      actions={<EditAndDelete name={income.description} onEdit={() => actions.edit(income)} onDelete={() => actions.remove(income)} />}
+                    />
+                  ))}
+                </Items>
               )}
             </Results>
             {(actions.creating || actions.editing) && (

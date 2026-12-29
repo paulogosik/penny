@@ -319,7 +319,7 @@ describe("gastos por categoria", () => {
     const nome = '<img src="x" onerror="alert(1)">';
     await abrirCom({ ...dezembro, byCategory: [categoria(nome, 10, 5, 200)], creditCardBills: [fatura(nome, "2026-12-10", 1)] });
 
-    expect(screen.getAllByText(nome)).toHaveLength(3);
+    expect(screen.getAllByText(nome)).toHaveLength(4);
     expect(document.querySelector('img[src="x"]')).toBeNull();
   });
 });
@@ -371,19 +371,19 @@ describe("orçamentos", () => {
     expect(item).toHaveTextContent("Restam R$ 0,01");
   });
 
-  test("acima do limite, mostra quanto passou e a barra para em 100%", async () => {
+  test("acima do limite, mostra quanto passou e o nível para em 100%", async () => {
     const item = await umOrcamento(1250, 1000, 125);
 
     expect(item).toHaveTextContent("Passou R$ 250,00 do orçamento");
     expect(item).not.toHaveTextContent(/restam|perto do limite|todo usado/i);
     expect(medidor(item)).toHaveAttribute("aria-valuenow", "125");
-    expect(within(item).getByTestId("medida").style.width).toBe("100%");
+    expect(within(item).getByTestId("medida").style.height).toBe("100%");
   });
 
-  test("a barra acompanha o percentual abaixo do limite", async () => {
+  test("o nível acompanha o percentual abaixo do limite", async () => {
     const item = await umOrcamento(250, 1000, 25);
 
-    expect(within(item).getByTestId("medida").style.width).toBe("25%");
+    expect(within(item).getByTestId("medida").style.height).toBe("25%");
   });
 
   test.each([

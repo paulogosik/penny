@@ -11,8 +11,17 @@ public record DashboardResponse(
     BigDecimal totalExpenses,
     BigDecimal balance,
     List<CategorySpending> byCategory,
-    List<CreditCardBill> creditCardBills
+    List<CreditCardBill> creditCardBills,
+    List<DailyTotal> daily,
+    List<DailyTotal> previousDaily,
+    List<MonthTotals> history
 ) {
+
+    public record DailyTotal(LocalDate date, BigDecimal total) {
+    }
+
+    public record MonthTotals(String month, BigDecimal income, BigDecimal expenses) {
+    }
 
     public record CategorySpending(
         UUID categoryId,

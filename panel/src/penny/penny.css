@@ -1,0 +1,62 @@
+.penny {
+  position: relative;
+  flex: none;
+  aspect-ratio: 700 / 870;
+  transform-origin: 50% 100%;
+  user-select: none;
+}
+
+.penny-body,
+.penny-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.penny-slot {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    -40% -200%,
+    140% -200%,
+    140% 20%,
+    68.57% 20.11%,
+    62.43% 19.77%,
+    57.86% 19.77%,
+    52.86% 19.89%,
+    48.57% 20.29%,
+    44.57% 20.8%,
+    41.43% 21.26%,
+    38.14% 21.72%,
+    35% 21.95%,
+    -40% 22%
+  );
+}
+
+.penny-coin {
+  position: absolute;
+  top: 0.46%;
+  left: 37.14%;
+  width: 30%;
+  height: auto;
+}
+
+.penny-face {
+  overflow: visible;
+  fill: #eaf9fe;
+  filter: drop-shadow(0 0 0.55em rgb(120 205 255 / 0.75));
+}
+
+.penny-face rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.penny-line {
+  fill: none;
+  stroke: #eaf9fe;
+  stroke-width: 17;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

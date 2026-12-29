@@ -27,12 +27,12 @@ describe("lista", () => {
     expect(item).toHaveTextContent("Até 31/12/2027");
     expect(item).not.toHaveTextContent("Meta alcançada");
     expect(within(item).getByRole("meter")).toHaveAttribute("aria-valuenow", "25");
-    expect(within(item).getByTestId("medida").style.width).toBe("25%");
+    expect(within(item).getByTestId("medida").style.height).toBe("25%");
     expect(document.title).toBe("Metas · Penny");
     expect(screen.getByRole("heading", { level: 1, name: "Metas" })).toBeVisible();
   });
 
-  test("alcançada não fala em faltar, e a barra para em 100%", async () => {
+  test("alcançada não fala em faltar, e o nível para em 100%", async () => {
     backend.quando(LISTA, json(200, [meta("Reserva", { savedAmount: 2500, progressPercent: 125, achievedAt: "2026-12-01T00:00:00Z" })]));
     abrirPainel("/metas");
 
@@ -40,14 +40,16 @@ describe("lista", () => {
     expect(item).toHaveTextContent("Meta alcançada");
     expect(item).not.toHaveTextContent(/Faltam|Até|null/);
     expect(within(item).getByRole("meter")).toHaveAttribute("aria-valuenow", "125");
-    expect(within(item).getByTestId("medida").style.width).toBe("100%");
+    expect(within(item).getByTestId("medida").style.height).toBe("100%");
   });
 
   test("arredondada para 100% mas sem alcançar ainda mostra o que falta", async () => {
     backend.quando(LISTA, json(200, [meta("Quase", { savedAmount: 1999.99, progressPercent: 100 })]));
     abrirPainel("/metas");
 
-    expect(await itemDe("Metas", "Quase")).toHaveTextContent("Faltam R$ 0,01");
+    const item = await itemDe("Metas", "Quase");
+    expect(item).toHaveTextContent("Faltam R$ 0,01");
+    expect(within(item).getByTestId("percentual")).toHaveAttribute("data-percent", "99");
   });
 
   test("sem metas, explica", async () => {

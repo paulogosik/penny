@@ -45,6 +45,19 @@ export const dezembro: Dashboard = {
     categoria("Transporte", 0, 200, 0),
   ],
   creditCardBills: [fatura("Nubank", "2026-12-10", 600), fatura("Inter", "2026-12-31", 0)],
+  daily: [
+    { date: "2026-12-05", total: 400 },
+    { date: "2026-12-10", total: 850.5 },
+  ],
+  previousDaily: [{ date: "2026-11-08", total: 1000 }],
+  history: [
+    { month: "2026-07", income: 0, expenses: 0 },
+    { month: "2026-08", income: 0, expenses: 0 },
+    { month: "2026-09", income: 4000, expenses: 3000 },
+    { month: "2026-10", income: 5000, expenses: 5200 },
+    { month: "2026-11", income: 5000, expenses: 1000 },
+    { month: "2026-12", income: 5000, expenses: 1250.5 },
+  ],
 };
 
 export function mes(month: string, totalExpenses: number, extras: Partial<Dashboard> = {}): Dashboard {
@@ -55,6 +68,9 @@ export function mes(month: string, totalExpenses: number, extras: Partial<Dashbo
     balance: -totalExpenses,
     byCategory: totalExpenses > 0 ? [categoria("Mercado", totalExpenses)] : [],
     creditCardBills: [],
+    daily: [],
+    previousDaily: [],
+    history: [],
     ...extras,
   };
 }
