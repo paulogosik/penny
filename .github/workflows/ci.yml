@@ -78,3 +78,24 @@ jobs:
 
       - name: Imagem do bot
         run: docker build --tag penny-bot:ci bot
+
+      - name: Subir a imagem do backend com um banco vazio
+        run: |
+          docker network create penny-ci
+          docker run --detach --name penny-ci-db --network penny-ci --env POSTGRES_PASSWORD=ci postgres:17-alpine
+          timeout 60 sh -c 'until docker exec penny-ci-db pg_isready --quiet --host 127.0.0.1 --username postgres; do sleep 1; done'
+          docker run --detach --name penny-ci-backend --network penny-ci --publish 127.0.0.1:18080:8080 \
+            --env DB_URL=jdbc:postgresql://penny-ci-db:5432/postgres --env DB_USERNAME=postgres --env DB_PASSWORD=ci \
+            penny-backend:ci
+          timeout 90 sh -c 'until curl --silent --fail --output /dev/null http://127.0.0.1:18080/actuator/health; do sleep 1; done'
+
+      - name: Conferir as rotas do painel sem credencial
+        run: |
+          status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(status http://127.0.0.1:18080/api/me)" = 401
+          test "$(status --json '{"phoneNumber":"+5511900000000"}' http://127.0.0.1:18080/api/auth/code)" = 404
+          test "$(status --json '{"phoneNumber":"+5511900000000","code":"123456"}' http://127.0.0.1:18080/api/auth/verify)" = 401
+
+      - name: Logs do backend
+        if: failure()
+        run: docker logs penny-ci-backend
