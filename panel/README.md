@@ -2,14 +2,14 @@
 
 Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Telegram, vê o resumo do mês e cuida de gastos, rendas, cartões, recorrentes e metas. Site estático em React que só conversa com o backend.
 
-![Dashboard do mês, com dados fictícios](./docs/dashboard.jpg)
+![Abertura do resumo do mês, com dados fictícios](./docs/abertura.webp)
 
-![Lista de gastos, com dados fictícios](./docs/gastos.jpg)
+![Resumo completo, com dados fictícios](./docs/resumo.webp)
 
 ## O que já tem
 
 - **Login sem senha:** telefone → código de 6 dígitos no Telegram → sessão de 30 dias em cookie.
-- **Dashboard do mês:** gastos, renda e saldo; gastos por categoria; orçamentos; faturas dos cartões. Dá para navegar por meses passados e futuros.
+- **Resumo do mês:** quanto saiu e o ritmo contra o mês anterior, renda e saldo; as categorias como moedas em um cofre (dá para arrastar, e clicar abre os gastos); orçamentos como líquido; faturas dos cartões; e o que entrou e saiu nos últimos seis meses. Dá para navegar por meses passados e futuros.
 - **Gastos:** lista do mês com filtro por categoria e cartão, edição e exclusão. Em compra parcelada, excluir remove todas as parcelas.
 - **Novo gasto:** à vista ou parcelado no cartão. Em compra parcelada, o valor digitado é o total.
 - **Rendas:** lista do mês, com criação, edição e exclusão.
@@ -18,9 +18,24 @@ Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Tele
 - **Recorrentes:** gastos e rendas que entram sozinhos todo mês; dá para pausar.
 - **Metas:** quanto já foi guardado e quanto falta.
 - **Categorias:** de gasto (com orçamento do mês) e de renda. O que já foi lançado continua com a categoria removida.
-- Temas claro e escuro (segue o sistema) e layout para celular.
+- Layout para celular, com o menu embaixo da tela.
 
-O visual ainda é provisório.
+## Identidade visual
+
+O Penny é o robô da logo, recortado em camadas: o corpo, a moeda e o rosto, que é desenhado por cima. Os olhos seguem o mouse, o humor muda com o mês e, quando algo é salvo, ele engole uma moeda.
+
+A tela escura do rosto virou a superfície dos gráficos, e três objetos se repetem nas telas: moeda, líquido e cartão. As cores ficam em `src/styles/base.css`: branco azulado de fundo, azul como cor da marca, laranja para a ação principal e o que merece atenção, coral só para o que estourou.
+
+Regras para mexer:
+
+- Nenhum conteúdo depende de animação para aparecer. Quem pede "reduzir movimento" no sistema vê tudo parado e completo.
+- Todo gráfico tem o mesmo dado em texto, na tela ou para leitores de tela.
+- Texto sobre laranja usa a tinta escura; branco não tem contraste suficiente.
+- Fontes e imagens vêm do próprio site: a política de segurança do nginx bloqueia o resto.
+
+| Cartões | Metas |
+|---------|-------|
+| ![Cartões, com dados fictícios](./docs/cartoes.webp) | ![Metas, com dados fictícios](./docs/metas.webp) |
 
 ## Executar em desenvolvimento
 
@@ -67,11 +82,12 @@ src/
 ├── api/
 │   ├── client.ts        # único ponto de contato com o backend (ApiError com status e code)
 │   └── types.ts         # contrato de resposta do backend
+├── penny/               # o mascote: corpo, moeda, rosto, olhar e piscada
 ├── login/               # etapa do telefone, etapa do código e botão de reenviar
-├── dashboard/           # totais, categorias, orçamentos e faturas
+├── dashboard/           # visor, ritmo do mês, cofre de moedas, orçamentos, faturas e seis meses
 ├── expenses/            # lista, filtros, paginação, edição e exclusão de gastos
 ├── incomes/  cards/  installments/  recurring/  goals/  categories/   # uma pasta por assunto
-├── components/          # topo com menu, diálogos, listas, navegação de mês, campos, avisos, carregando e falha
-├── lib/                 # carregamento de dados, ações de tela, validação, telefone, dinheiro, datas e meses
-└── styles.css           # cores dos dois temas e layout
+├── components/          # barra lateral e menu, líquido, moeda e cartão, diálogos, listas, navegação de mês, campos, avisos, carregando e falha
+├── lib/                 # carregamento de dados, ações de tela, validação, telefone, dinheiro, datas, física das moedas, ritmo e humor
+└── styles/              # cores, controles, estrutura, listas e diálogos; o CSS de uma tela só fica na pasta dela
 ```

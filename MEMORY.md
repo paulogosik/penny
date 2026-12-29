@@ -12,13 +12,13 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
   1. **Login no backend** — PRs #9 e #10 (mergeados).
   2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (mergeado).
   3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (mergeado).
-  4. **Restante:** criar gasto, cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas — PR #13 (aberto).
-  5. **Reforma visual** (pedido do usuário em 29/12/2026): "tá bem feinho, sem identidade visual". Só depois das funcionalidades. Perguntar a direção antes; o visual atual foi escolha do Claude, não dele.
+  4. **Restante:** criar gasto, cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas — PR #13 (mergeado).
+  5. **Identidade visual** — PR #14 (aberto). Pedido do usuário em 29/12/2026: seguir as cores da logo nova (branco azulado, azul e laranja mais vivo), "muito bonito e muito moderno, cheio de animações", descontraído, com gráficos diferentes e sem excesso de informação.
 - **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #12 mergeados; #13 aberto.
+- PRs #1 a #13 mergeados; #14 aberto.
 
 ---
 
@@ -26,7 +26,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ### Painel: o que falta
 - **Tornar o job `panel` obrigatório na proteção da `main`** (Settings → Branches no GitHub): hoje só `backend`, `bot` e `docker` barram o merge. Depende do usuário.
-- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11, #12 e #13 foram conferidos com banco descartável e Telegram falso.
+- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11 a #14 foram conferidos com banco descartável e Telegram falso.
+- **Tema escuro:** saiu na reforma visual (PR #14). Se o usuário sentir falta, desenhar um próprio.
 - **Fora do plano, a decidir:** cor das categorias (guardada, mas sem tela), restaurar categoria ou cartão removido (a API não tem) e editar compra direto na fatura.
 - O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
 - **Limites conhecidos, aceitos enquanto o projeto é pessoal:** só há limite por conta (não por IP); quem sabe o telefone pode gastar os 5 pedidos da hora do dono; pedidos cujo envio falha não têm limite; a resposta do pedido revela se o número tem conta; não existe "sair de todos os aparelhos".
@@ -73,7 +74,16 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #13 — Restante do painel (`feat/panel-remaining`) — aberto em 29/12/2026
+### PR #14 — Identidade visual do painel (`feat/panel-identity`) — aberto em 29/12/2026
+- **Referências visitadas:** Copilot Money (curva de gasto contra o ideal), Family (mascotes e molas), Mercury (centavos pequenos), Cash App e Revolut (blocos de cor), !Boring Software (objetos táteis), Opal (dígitos que rolam). Do Dribbble ficou o que evitar: grade de cartões iguais com roscas.
+- **O que mudou:** todas as telas, o login e os estados de carregar, falhar e vazio. Mascote recortado da logo em camadas (corpo, moeda e rosto em SVG).
+- **Backend:** `/api/dashboard` ganhou `daily`, `previousDaily` e `history`, com 4 testes em `DashboardChartsTest`.
+- **nginx:** `font-src 'self'` na CSP e gzip nos arquivos de `/assets/` (o JavaScript cai de 460 KB para 151 KB).
+- **Erros achados pelos testes e pelo olho:** tela em branco com `motion/react-m`; o mês da fatura vem como data completa e a parcela do mês atual não contava; arrastar uma moeda com força atirava as outras para fora do cofre; Penny piscando na tela de erro; fonte embutida que a CSP bloquearia; arrastar uma moeda no instante em que ela aparecia contava como clique (apareceu como falha intermitente e ganhou teste determinístico).
+- **Provas:** painel com 653 testes (41 novos), backend com 172. 18 erros plantados: 16 pegos de primeira; os outros 2 eram proteções da física das moedas que se cobriam, uma saiu e a outra passou a ser pega.
+- **Extremos no navegador:** conta vazia, R$ 9.999.999.999,99, nomes sem espaço, 24 categorias, 9 cartões, 99 parcelas e um gasto fixo em cada dia do mês, de 320 a 1360 px. O número grande encolhe para caber, e acima de 24 parcelas as moedas viram uma barra.
+
+### PR #13 — Restante do painel (`feat/panel-remaining`) — mergeado em 29/12/2026 20:38 UTC
 - Criar gasto (à vista ou parcelado) e as páginas de rendas, cartões, fatura, parcelamentos, recorrentes e metas; categorias de renda na página de categorias.
 - **Backend:** a regra de manter o item removido ao editar, que o PR #12 trouxe para gastos, agora vale para rendas e recorrentes. Antes, não dava nem para pausar um gasto fixo cujo cartão tinha sido removido. 4 testes em `RemovedItemsEditingTest`.
 - Peças comuns para as próximas telas: `useActions`, `useMonth`, `ConfirmDelete`, `Items`, `Results`, `lib/validate.ts` e `lib/options.ts`; as telas de gastos e categorias passaram a usá-las.

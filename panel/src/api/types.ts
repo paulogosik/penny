@@ -24,6 +24,17 @@ export interface CreditCardBill {
   total: number;
 }
 
+export interface DailyTotal {
+  date: string;
+  total: number;
+}
+
+export interface MonthTotals {
+  month: string;
+  income: number;
+  expenses: number;
+}
+
 export interface Dashboard {
   month: string;
   totalIncome: number;
@@ -31,6 +42,9 @@ export interface Dashboard {
   balance: number;
   byCategory: CategorySpending[];
   creditCardBills: CreditCardBill[];
+  daily: DailyTotal[];
+  previousDaily: DailyTotal[];
+  history: MonthTotals[];
 }
 
 export interface Installment {

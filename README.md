@@ -21,7 +21,7 @@ Navegador → painel (React + nginx) → backend
 | [`panel/`](./panel/) | Painel web (React + Vite + TypeScript): login pelo Telegram, resumo do mês, gastos, rendas, cartões e faturas, parcelamentos, recorrentes, metas e categorias. |
 | [`compose.yaml`](./compose.yaml) | Orquestração dos serviços com Docker Compose. |
 
-O painel já tem todas as funcionalidades planejadas; o visual ainda é provisório.
+![Resumo do mês no painel, com dados fictícios](./panel/docs/abertura.webp)
 
 ---
 

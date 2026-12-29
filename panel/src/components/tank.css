@@ -1,0 +1,71 @@
+.tank {
+  --fill: var(--blue);
+  --empty: var(--blue-wash);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--empty);
+}
+
+.tank[data-level="near"] {
+  --fill: var(--orange);
+  --empty: var(--orange-wash);
+}
+
+.tank[data-level="over"] {
+  --fill: var(--coral);
+  --empty: var(--coral-wash);
+}
+
+.tank[data-level="done"] {
+  --fill: var(--orange);
+  --empty: var(--orange-wash);
+}
+
+.tank-fill {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--fill);
+  animation: tank-rise 1300ms var(--glide) backwards;
+}
+
+.tank-wave {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 240px;
+  height: 11px;
+  fill: var(--fill);
+  animation: tank-wave 2.6s linear infinite;
+}
+
+.tank-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+
+@keyframes tank-rise {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes tank-wave {
+  to {
+    transform: translateX(-60px);
+  }
+}

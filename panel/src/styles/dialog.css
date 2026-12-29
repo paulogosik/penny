@@ -1,0 +1,65 @@
+.dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 28px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--surface);
+  color: var(--ink);
+  animation: dialog-in 560ms var(--spring);
+}
+
+.dialog::backdrop {
+  background: rgb(15 24 54 / 0.55);
+  animation: backdrop-in 220ms;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.94);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog form {
+  display: grid;
+  gap: 16px;
+}
+
+.dialog h2 {
+  font-size: 1.625rem;
+}
+
+.dialog p {
+  overflow-wrap: anywhere;
+}
+
+.dialog .error {
+  animation: nudge 420ms;
+}
+
+@keyframes nudge {
+  20% {
+    transform: translateX(-8px);
+  }
+  45% {
+    transform: translateX(7px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

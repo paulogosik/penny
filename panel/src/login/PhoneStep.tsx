@@ -1,8 +1,10 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, api, errorMessage } from "../api/client";
+import type { Mood } from "../lib/mood";
 import { toE164 } from "../lib/phone";
 
 interface Props {
+  onMood: (mood: Mood) => void;
   notice: string | null;
   input: string;
   onInput: (input: string) => void;
@@ -15,9 +17,11 @@ interface Failure {
   rateLimitedPhone: string | null;
 }
 
-export function PhoneStep({ notice, input, onInput, onCodeSent, onHasCode }: Props) {
+export function PhoneStep({ onMood, notice, input, onInput, onCodeSent, onHasCode }: Props) {
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+
+  useEffect(() => onMood(sending ? "thinking" : failure ? "worried" : "happy"), [sending, failure]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

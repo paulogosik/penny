@@ -1,7 +1,8 @@
+import { Link } from "react-router";
 import type { CreditCardBill } from "../api/types";
 import { formatDate, formatMoney } from "../lib/format";
 
-export function BillList({ bills }: { bills: CreditCardBill[] }) {
+export function BillList({ month, bills }: { month: string; bills: CreditCardBill[] }) {
   return (
     <div className="panel">
       <h2 id="bills-title">Faturas</h2>
@@ -12,12 +13,14 @@ export function BillList({ bills }: { bills: CreditCardBill[] }) {
         </div>
       ) : (
         <>
-          <ul className="rows" aria-labelledby="bills-title">
-            {bills.map((bill) => (
-              <li key={bill.creditCardId} className="bill">
-                <p className="row-name">{bill.name}</p>
-                <p className="due">Vencimento em {formatDate(bill.dueDate)}</p>
-                <p className="bill-total">{formatMoney(bill.total)}</p>
+          <ul className="wallet" aria-labelledby="bills-title">
+            {bills.map((bill, index) => (
+              <li key={bill.creditCardId} style={{ "--order": index }}>
+                <Link to={`/cartoes/${bill.creditCardId}?mes=${month}`}>
+                  <span className="wallet-name">{bill.name}</span>
+                  <span className="wallet-due">Vencimento em {formatDate(bill.dueDate)}</span>
+                  <span className="wallet-total">{formatMoney(bill.total)}</span>
+                </Link>
               </li>
             ))}
           </ul>

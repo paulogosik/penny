@@ -6,11 +6,13 @@ import { EditAndDelete, Item, Items } from "../components/Items";
 import { Loaded } from "../components/Loaded";
 import { Notice } from "../components/Notice";
 import { Empty, Results } from "../components/Results";
+import { Tank } from "../components/Tank";
 import { formatDate, formatMoney } from "../lib/format";
 import { useActions } from "../lib/useActions";
 import { useLoad } from "../lib/useLoad";
 import { useTitle } from "../lib/useTitle";
 import { GoalDialog } from "./GoalDialog";
+import "./goals.css";
 
 export function GoalsPage() {
   useTitle("Metas");
@@ -24,24 +26,23 @@ export function GoalsPage() {
       <Notice content={actions.notice} />
       <Loaded load={list}>
         {(goals) => (
-          <Results label="Lista de metas" busy={list.loading}>
+          <Results label="Lista de metas" busy={list.loading} bare={goals.length > 0}>
             {goals.length === 0 ? (
               <Empty title="Nenhuma meta." />
             ) : (
-              <Items label="Metas">
+              <Items label="Metas" look="tiles">
                 {goals.map((goal) => (
                   <Item
                     key={goal.id}
                     name={goal.name}
+                    media={<Progress goal={goal} />}
                     details={[
                       `${formatMoney(goal.savedAmount)} de ${formatMoney(goal.targetAmount)}`,
                       goal.achievedAt ? "Meta alcançada" : `Faltam ${formatMoney(goal.targetAmount - goal.savedAmount)}`,
                       goal.targetDate && `Até ${formatDate(goal.targetDate)}`,
                     ]}
                     actions={<EditAndDelete name={goal.name} onEdit={() => actions.edit(goal)} onDelete={() => actions.remove(goal)} />}
-                  >
-                    <Progress goal={goal} />
-                  </Item>
+                  />
                 ))}
               </Items>
             )}
@@ -64,17 +65,15 @@ export function GoalsPage() {
   );
 }
 
-function Progress({ goal: { name, progressPercent } }: { goal: Goal }) {
+function Progress({ goal: { name, savedAmount, targetAmount, progressPercent, achievedAt } }: { goal: Goal }) {
   return (
-    <div
-      className="meter"
-      role="meter"
-      aria-label={name}
-      aria-valuemin={0}
-      aria-valuemax={Math.max(100, progressPercent)}
-      aria-valuenow={progressPercent}
+    <Tank
+      label={name}
+      description={`${formatMoney(savedAmount)} de ${formatMoney(targetAmount)}`}
+      percent={progressPercent}
+      level={achievedAt ? "done" : "ok"}
     >
-      <span className="measure" data-testid="medida" style={{ width: `${Math.min(100, progressPercent)}%` }} />
-    </div>
+      <span className="goal-percent" data-testid="percentual" data-percent={achievedAt ? Math.floor(progressPercent) : Math.min(99, Math.floor(progressPercent))} />
+    </Tank>
   );
 }

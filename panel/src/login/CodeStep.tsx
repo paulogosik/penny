@@ -1,10 +1,12 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, api, errorMessage } from "../api/client";
 import type { User } from "../api/types";
+import type { Mood } from "../lib/mood";
 import { formatPhone } from "../lib/phone";
 import { ResendButton } from "./ResendButton";
 
 interface Props {
+  onMood: (mood: Mood) => void;
   phoneNumber: string;
   justSent: boolean;
   onLogin: (user: User) => void;
@@ -13,13 +15,15 @@ interface Props {
 
 const CODE_LENGTH = 6;
 
-export function CodeStep({ phoneNumber, justSent, onLogin, onChangePhone }: Props) {
+export function CodeStep({ onMood, phoneNumber, justSent, onLogin, onChangePhone }: Props) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"verifying" | "resending" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [sentAt, setSentAt] = useState(() => (justSent ? Date.now() : null));
   const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => onMood(busy ? "thinking" : error ? "worried" : "happy"), [busy, error]);
 
   async function verify(event: FormEvent) {
     event.preventDefault();

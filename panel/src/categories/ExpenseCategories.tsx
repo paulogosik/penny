@@ -1,5 +1,6 @@
 import { api } from "../api/client";
 import type { ExpenseCategory } from "../api/types";
+import { CoinBadge } from "../components/CoinBadge";
 import { ConfirmDelete } from "../components/ConfirmDelete";
 import { Heading } from "../components/Heading";
 import { EditAndDelete, Item, Items } from "../components/Items";
@@ -23,23 +24,22 @@ export function ExpenseCategories() {
       <Loaded load={list}>
         {(categories) => (
           <Results label="Lista de categorias" busy={list.loading}>
-            <Items label="Categorias">
+            <Items label="Categorias" look="tiles">
               {categories.map((category) => (
                 <Item
                   key={category.id}
                   name={category.name}
+                  media={<CoinBadge name={category.name} />}
                   details={[
                     category.monthlyBudget === null ? "Sem orçamento" : `${formatMoney(category.monthlyBudget)} por mês`,
                     category.fallback && "Usada quando nenhuma outra serve",
                   ]}
                   actions={
-                    category.fallback ? (
-                      <button type="button" className="link" aria-label={`Editar ${category.name}`} onClick={() => actions.edit(category)}>
-                        Editar
-                      </button>
-                    ) : (
-                      <EditAndDelete name={category.name} onEdit={() => actions.edit(category)} onDelete={() => actions.remove(category)} />
-                    )
+                    <EditAndDelete
+                      name={category.name}
+                      onEdit={() => actions.edit(category)}
+                      onDelete={category.fallback ? undefined : () => actions.remove(category)}
+                    />
                   }
                 />
               ))}

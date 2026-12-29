@@ -1,4 +1,7 @@
+import { TriangleAlert } from "lucide-react";
 import type { CategorySpending } from "../api/types";
+import { Tank } from "../components/Tank";
+import { categoryIcon } from "../lib/categoryIcon";
 import { formatMoney } from "../lib/format";
 
 const NEAR_LIMIT_PERCENT = 80;
@@ -40,64 +43,45 @@ export function BudgetList({ categories }: { categories: CategorySpending[] }) {
     return null;
   }
   return (
-    <div className="panel">
+    <div className="panel budget-panel">
       <h2 id="budgets-title">Orçamentos</h2>
-      <ul className="rows" aria-labelledby="budgets-title">
-        {budgets.map((budget) => (
-          <li key={budget.id} className={`budget ${budget.level}`}>
-            <p className="row-name">{budget.name}</p>
-            <p className="budget-values">
-              <strong>{formatMoney(budget.total)}</strong> de {formatMoney(budget.limit)}
-            </p>
-            <div
-              className="meter"
-              role="meter"
-              aria-label={budget.name}
-              aria-valuemin={0}
-              aria-valuemax={Math.max(100, budget.percent)}
-              aria-valuenow={budget.percent}
-              aria-valuetext={`${formatMoney(budget.total)} de ${formatMoney(budget.limit)}`}
-            >
-              <span className="measure" data-testid="medida" style={{ width: `${Math.min(100, budget.percent)}%` }} />
-            </div>
-            <Status budget={budget} />
-          </li>
-        ))}
+      <ul className="budgets" aria-labelledby="budgets-title">
+        {budgets.map((budget) => {
+          const Icon = categoryIcon(budget.name);
+          return (
+            <li key={budget.id} data-level={budget.level}>
+              <p className="budget-name">{budget.name}</p>
+              <p className="budget-values">
+                {formatMoney(budget.total)} de {formatMoney(budget.limit)}
+              </p>
+              <Tank
+                label={budget.name}
+                description={`${formatMoney(budget.total)} de ${formatMoney(budget.limit)}`}
+                percent={budget.percent}
+                level={budget.level === "full" ? "near" : budget.level}
+              >
+                <Icon size={22} strokeWidth={2.3} aria-hidden="true" />
+              </Tank>
+              <Status budget={budget} />
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
 function Status({ budget: { total, limit, level } }: { budget: Budget }) {
-  switch (level) {
-    case "over":
-      return (
-        <p className="budget-status">
-          <Warning /> Passou {formatMoney(total - limit)} do orçamento
-        </p>
-      );
-    case "full":
-      return (
-        <p className="budget-status">
-          <Warning /> Orçamento todo usado
-        </p>
-      );
-    case "near":
-      return (
-        <p className="budget-status">
-          <Warning /> Perto do limite. Restam {formatMoney(limit - total)}
-        </p>
-      );
-    case "ok":
-      return <p className="budget-status">Restam {formatMoney(limit - total)}</p>;
-  }
-}
-
-function Warning() {
+  const text = {
+    over: `Passou ${formatMoney(total - limit)} do orçamento`,
+    full: "Orçamento todo usado",
+    near: `Perto do limite. Restam ${formatMoney(limit - total)}`,
+    ok: `Restam ${formatMoney(limit - total)}`,
+  }[level];
   return (
-    <svg className="warning" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <path d="M7 1.2 13.2 12.4H.8z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M7 5.2v3.4M7 10.3v.4" stroke="var(--surface)" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
+    <p className="budget-status">
+      {level !== "ok" && <TriangleAlert size={15} strokeWidth={2.6} aria-hidden="true" />}
+      {text}
+    </p>
   );
 }
