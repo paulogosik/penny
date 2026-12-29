@@ -3,6 +3,8 @@ package com.penny.support;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.penny.web.CurrentUserArgumentResolver;
+import com.penny.web.SessionCookies;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -13,6 +15,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -41,11 +44,15 @@ public abstract class IntegrationTest {
     protected FakeExpenseClassifier classifier;
 
     @Autowired
+    protected FakeLoginCodeSender loginCodes;
+
+    @Autowired
     protected MutableClock clock;
 
     @BeforeEach
     void resetTestDoubles() {
         classifier.reset();
+        loginCodes.reset();
         clock.reset();
     }
 
@@ -68,6 +75,27 @@ public abstract class IntegrationTest {
 
     protected String uniquePhoneNumber(long telegramUserId) {
         return "+5511" + String.format("%09d", telegramUserId % 1_000_000_000L);
+    }
+
+    protected ResultActions requestLoginCode(String phoneNumber) throws Exception {
+        return postJson("/api/auth/code", objectMapper.writeValueAsString(Map.of("phoneNumber", phoneNumber)));
+    }
+
+    protected ResultActions verifyLoginCode(String phoneNumber, String code) throws Exception {
+        return postJson("/api/auth/verify", objectMapper.writeValueAsString(Map.of("phoneNumber", phoneNumber, "code", code)));
+    }
+
+    protected Cookie logIn(long telegramUserId) throws Exception {
+        String phoneNumber = uniquePhoneNumber(telegramUserId);
+        requestLoginCode(phoneNumber).andExpect(status().isOk());
+        Cookie cookie = verifyLoginCode(phoneNumber, loginCodes.lastCodeFor(telegramUserId))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getCookie(SessionCookies.NAME);
+        return new Cookie(SessionCookies.NAME, cookie.getValue());
+    }
+
+    protected ResultActions postJson(String url, String json) throws Exception {
+        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     protected ResultActions getAs(long user, String url) throws Exception {

@@ -4,6 +4,7 @@ import com.penny.dto.MeRequest;
 import com.penny.dto.UserResponse;
 import com.penny.exception.BusinessRuleException;
 import com.penny.exception.ConflictException;
+import com.penny.exception.NotFoundException;
 import com.penny.model.ExpenseCategory;
 import com.penny.model.IncomeCategory;
 import com.penny.model.User;
@@ -65,16 +66,24 @@ public class UserService {
         return new Registration(UserResponse.from(user), true);
     }
 
+    @Transactional(readOnly = true)
+    public User getByTelegramUserId(long telegramUserId) {
+        return users.findByTelegramUserId(telegramUserId)
+            .orElseThrow(() -> new NotFoundException(
+                "USER_NOT_REGISTERED",
+                "Usuário não cadastrado. Envie /start para o bot primeiro."
+            ));
+    }
+
     @Transactional
-    public UserResponse updatePhoneNumber(User currentUser, String rawPhoneNumber) {
+    public UserResponse updatePhoneNumber(long telegramUserId, String rawPhoneNumber) {
+        User user = getByTelegramUserId(telegramUserId);
         String phoneNumber = PhoneNumbers.normalize(rawPhoneNumber);
         users.findByPhoneNumber(phoneNumber)
-            .filter(owner -> !owner.getId().equals(currentUser.getId()))
+            .filter(owner -> !owner.getId().equals(user.getId()))
             .ifPresent(owner -> {
                 throw new ConflictException("PHONE_NUMBER_TAKEN", "Esse número já está ligado a outra conta.");
             });
-        User user = users.findById(currentUser.getId())
-            .orElseThrow(() -> new IllegalStateException("Usuário não encontrado: " + currentUser.getId()));
         user.setPhoneNumber(phoneNumber);
         return UserResponse.from(user);
     }

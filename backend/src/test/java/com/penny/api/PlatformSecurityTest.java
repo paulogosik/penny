@@ -28,7 +28,9 @@ class PlatformSecurityTest extends IntegrationTest {
         List<String> tables = jdbc.queryForList(PUBLIC_TABLES, String.class);
         List<String> withoutRowLevelSecurity = jdbc.queryForList(PUBLIC_TABLES + " and not c.relrowsecurity", String.class);
 
-        assertThat(tables).contains("users", "expenses", "flyway_schema_history").hasSizeGreaterThanOrEqualTo(11);
+        assertThat(tables)
+            .contains("users", "expenses", "login_codes", "panel_sessions", "flyway_schema_history")
+            .hasSizeGreaterThanOrEqualTo(13);
         assertThat(withoutRowLevelSecurity).isEmpty();
     }
 
@@ -53,6 +55,12 @@ class PlatformSecurityTest extends IntegrationTest {
                 .header("Origin", "https://site-malicioso.example")
                 .header("Access-Control-Request-Method", "GET")
                 .header("Access-Control-Request-Headers", HEADER))
+            .andExpect(status().isForbidden())
+            .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        mvc.perform(options("/api/auth/verify")
+                .header("Origin", "https://site-malicioso.example")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "Content-Type"))
             .andExpect(status().isForbidden())
             .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
         mvc.perform(get("/api/expenses").header(HEADER, user).header("Origin", "https://site-malicioso.example"))

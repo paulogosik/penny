@@ -77,6 +77,9 @@ class UserRegistrationTest extends IntegrationTest {
     @Test
     void missingOrInvalidHeaderIsRejected() throws Exception {
         mvc.perform(get("/api/me"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
+        mvc.perform(put("/api/me"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("MISSING_HEADER"));
         mvc.perform(get("/api/me").header(HEADER, "abc").contentType(MediaType.APPLICATION_JSON))

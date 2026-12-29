@@ -1,12 +1,15 @@
 package com.penny.api;
 
 import com.penny.support.IntegrationTest;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +38,23 @@ class TenantIsolationTest extends IntegrationTest {
 
         getAs(owner, "/api/expenses/" + expenseId).andExpect(status().isOk()).andExpect(jsonPath("$.amount").value(50.00));
         getAs(owner, "/api/incomes/" + incomeId).andExpect(status().isOk()).andExpect(jsonPath("$.amount").value(3000.00));
+    }
+
+    @Test
+    void panelSessionReachesOnlyTheDataOfItsOwner() throws Exception {
+        long owner = registerUser();
+        long intruder = registerUser();
+        String expenseId = created(postAs(owner, "/api/expenses", expenseJson(categoryId(owner, "Mercado"), "50.00", null)));
+        Cookie intruderSession = logIn(intruder);
+
+        mvc.perform(get("/api/expenses/" + expenseId).cookie(intruderSession))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("EXPENSE_NOT_FOUND"));
+        mvc.perform(delete("/api/expenses/" + expenseId).cookie(intruderSession)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/expenses/" + expenseId).cookie(intruderSession).header(HEADER, owner)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/expenses").cookie(intruderSession)).andExpect(jsonPath("$.totalElements").value(0));
+
+        getAs(owner, "/api/expenses/" + expenseId).andExpect(status().isOk());
     }
 
     @Test
