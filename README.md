@@ -2,12 +2,14 @@
 
 [![CI](https://github.com/paulogosik/penny/actions/workflows/ci.yml/badge.svg)](https://github.com/paulogosik/penny/actions/workflows/ci.yml)
 
-Assistente de finanças pessoais: você registra gastos pelo **Telegram** (texto ou foto de recibo), uma **IA** classifica automaticamente e (planejado) um **painel web** mostra dashboards e gestão.
+Assistente de finanças pessoais: você registra gastos pelo **Telegram** (texto ou foto de recibo), uma **IA** classifica automaticamente e um **painel web** mostra o resumo do mês.
 
 ```
 Telegram → bot (Node.js) → backend (Java/Spring Boot) → PostgreSQL (Supabase)
                                    ↕
                                Gemini AI
+
+Navegador → painel (React + nginx) → backend
 ```
 
 ## Estrutura do repositório
@@ -16,9 +18,10 @@ Telegram → bot (Node.js) → backend (Java/Spring Boot) → PostgreSQL (Supaba
 |-------|-----------|
 | [`bot/`](./bot/) | Bot do Telegram (Node.js + TypeScript + [Grammy](https://grammy.dev/)). |
 | [`backend/`](./backend/) | API REST em Java (Spring Boot) — classificação por IA e persistência. |
+| [`panel/`](./panel/) | Painel web (React + Vite + TypeScript): login pelo Telegram e dashboard do mês. |
 | [`compose.yaml`](./compose.yaml) | Orquestração dos serviços com Docker Compose. |
 
-Um **painel admin** (renda, gastos fixos, categorias, dashboards) está planejado, com **React + Vite + TypeScript**, mas ainda não foi iniciado. A API que ele vai consumir, inclusive o login, já está pronta no backend.
+O painel está em construção: login e dashboard do mês prontos; a edição de gastos, categorias, cartões, rendas, recorrentes e metas vem nas próximas etapas. A API para tudo isso já existe no backend.
 
 ---
 
@@ -33,6 +36,7 @@ docker compose up --build
 ```
 
 - O backend fica em `http://localhost:8080`, só para a própria máquina (a porta não é aberta para a rede, porque o cabeçalho que identifica o bot ainda não tem senha), e tem healthcheck em `/actuator/health`.
+- O painel fica em `http://localhost:8081`, também só para a própria máquina. Para entrar, use o telefone compartilhado com o bot.
 - O bot só sobe depois que o backend está saudável e fala com ele por `http://backend:8080` (rede interna do Compose).
 
 Comandos úteis:
@@ -142,26 +146,47 @@ npm test      # compila e roda os testes com o node:test, sem Telegram nem backe
 
 Além dos fluxos de cada funcionalidade, as duas suítes cobrem segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato padrão de erro sem detalhes internos, RLS em todas as tabelas, Actuator fechado, CORS, limites e uso único do código de login, chave do Gemini fora da URL, bot só em conversa privada e token do bot fora dos logs.
 
+```bash
+cd panel
+npm test      # telas com backend falso e o proxy do Vite de verdade, sem rede externa
+```
+
+---
+
+## Painel (`panel/`)
+
+Site estático que só fala com o backend, por um proxy de `/api` no mesmo endereço. O proxy remove o cabeçalho `X-Telegram-User-Id`, que é do bot: sem isso, qualquer visitante poderia se passar por outra pessoa.
+
+**Como rodar sem Docker** (com o backend em `http://localhost:8080`)
+```bash
+cd panel
+npm install
+npm run dev   # http://localhost:5173
+```
+
+Mais detalhes em [`panel/README.md`](./panel/README.md).
+
 ---
 
 ## Integração contínua
 
-Cada PR e cada push na `main` rodam o workflow [`ci.yml`](./.github/workflows/ci.yml) no GitHub Actions, com três verificações em paralelo:
+Cada PR e cada push na `main` rodam o workflow [`ci.yml`](./.github/workflows/ci.yml) no GitHub Actions, com quatro verificações em paralelo:
 
 | Job | O que verifica |
 |-----|----------------|
 | `backend` | `./mvnw verify`: todos os testes (inclusive os de integração com PostgreSQL via Testcontainers) e o empacotamento |
 | `bot` | `npm ci`, compilação do TypeScript e testes (`npm test`) |
-| `docker` | Build das imagens do backend e do bot; sobe a do backend com um banco vazio e confere as rotas do painel sem credencial |
+| `panel` | `npm ci`, checagem de tipos, build e testes (`npm test`) |
+| `docker` | Build das três imagens; sobe a do backend com um banco vazio, confere as rotas do painel sem credencial e confere que o proxy do painel remove o cabeçalho do bot |
 
-O CI não precisa de nenhum segredo: os testes usam um classificador de IA falso, um Telegram falso e um banco descartável. A `main` só aceita merge com as três verificações verdes.
+O CI não precisa de nenhum segredo: os testes usam um classificador de IA falso, um Telegram falso e um banco descartável. A `main` só aceita merge com `backend`, `bot` e `docker` verdes.
 
 ---
 
 ## Requisitos
 
 - **Docker** com Docker Compose — para rodar tudo junto.
-- Para desenvolvimento sem Docker: **Node.js** 24+ (bot) e **Java** 21+ (backend).
+- Para desenvolvimento sem Docker: **Node.js** 24+ (bot e painel) e **Java** 21+ (backend).
 - Token do Telegram via [@BotFather](https://t.me/BotFather) e chave do Gemini via [Google AI Studio](https://aistudio.google.com/apikey).
 
 ## Licença
