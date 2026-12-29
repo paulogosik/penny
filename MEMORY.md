@@ -13,9 +13,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
   2. Base do painel: projeto, tela de login e dashboard do mês.
   3. Gastos (listar, filtrar, editar, excluir) e categorias.
   4. Cartões, faturas, parcelamentos, rendas, recorrentes e metas.
-- **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados com os valores em branco, para o usuário preencher. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
-- **Login ainda não testado com o Telegram e o Supabase reais** (faltavam os `.env`). Foi testado com a imagem de produção, um Postgres descartável e um Telegram falso.
-- **A migration V4 ainda não foi aplicada no Supabase:** o Flyway aplica sozinho na próxima subida do backend. O projeto deve estar pausado; reativar antes.
+- **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
+- **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
 - PRs #1 a #8 mergeados; #9 aberto.
@@ -27,7 +26,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 ### Login do painel: o que falta (o backend foi feito no PR #9)
 - **O proxy do painel precisa remover o cabeçalho `X-Telegram-User-Id`** (nginx e Vite). Sem isso, qualquer visitante do painel entraria como outra pessoa só mandando o cabeçalho, e o login não protegeria nada.
 - O campo de telefone do painel precisa mandar o código do país (+55 por padrão): "11987654321" vira +1 198... e responde "conta não encontrada".
-- O cookie é `Secure`. Chrome e Firefox aceitam em `http://localhost`; o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
+- O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
 - **Limites conhecidos, aceitos enquanto o projeto é pessoal:** só há limite por conta (não por IP); quem sabe o telefone pode gastar os 5 pedidos da hora do dono; pedidos cujo envio falha não têm limite; a resposta do pedido revela se o número tem conta; não existe "sair de todos os aparelhos".
 
 ### CD (deploy contínuo) — por último
@@ -62,6 +61,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Deploy** (onde hospedar backend e bot).
 
 ### Melhorias pequenas anotadas
+- As 3 tentativas ao Gemini cabem em cerca de 5 s. Em 29/12/2026 um 503 durou mais que isso e a pessoa recebeu "IA sobrecarregada"; reenviar logo depois funcionou. Avaliar esperas maiores.
 - Geração de recorrentes cobre só o mês atual (se o app ficar fora do ar um mês inteiro, aquele mês não é gerado retroativamente).
 - Uma mensagem de gasto enviada antes do cadastro é descartada (o bot cadastra e pede o número; a pessoa reenvia).
 - A legenda de uma foto de recibo é ignorada (poderia virar dica para a IA).
@@ -78,6 +78,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - Testes primeiro: especificação com 36 regras; 52 testes novos (156 no total); rodada vermelha contra esqueleto; 28 bugs plantados, todos pegos.
 - A revisão independente achou lacunas reais, corrigidas: janela da hora fixa em vez de deslizante, repetição do envio após timeout (o servidor falso atendia um por vez e escondia), cookie velho impedindo novo login, código no log em caso de falha, segredo do hash não ligado à configuração e concorrência passando por sorte.
 - Conferência na imagem Docker com Postgres descartável e Telegram falso: fluxo completo, sem segredos no log, e a aplicação sobe sem `BOT_TOKEN` (só o login responde `TELEGRAM_UNAVAILABLE`).
+- **Teste real (29/12/2026):** código entregue em cerca de 2 s; entrada, recusa de código errado, antigo e repetido, e logout; dashboard, gastos, cartões e parcelas idênticos pela sessão e pelo cabeçalho do bot; no Chrome, com um proxy local que remove o cabeçalho, o cookie sobrevive a recarregar a página, não é visível ao JavaScript e o cabeçalho forjado não entra. O bot continuou normal; o gasto de teste foi apagado.
 
 ### PR #8 — Limite e dia inválido do cartão (`fix/credit-card-limit-and-day`) — mergeado em 03/12/2026 20:40 UTC
 - Origem: teste manual no Telegram real. "limite de 3000" deixava o cartão sem limite, e "fecha dia 40" respondia "faltou o dia de fechamento" em vez de dia inválido.
@@ -159,7 +160,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto.** Rodadas de diagnóstico seguidas esbarram nela (429).
 - **Diagnosticar a IA sem mexer no código:** montar o mesmo corpo (prompt + `responseSchema`) num script Python, chamar com `curl` e a chave no cabeçalho lida do `backend/.env` sem imprimir. Rodar várias vezes: a saída varia entre chamadas.
 - **Teste manual no Telegram Web (Chrome do usuário):** texto pelo campo de mensagem; foto colando a imagem (`osascript -e 'set the clipboard to (read (POSIX file "<png>") as «class PNGf»)'` + `cmd+v`), porque os `input type=file` escondidos não abrem o envio.
-- **Do shell do Claude, `curl 127.0.0.1:8080` não conecta** (sandbox): chamar a API de dentro da rede do Compose com `docker compose exec -T bot wget -qO- --header "X-Telegram-User-Id: <id>" http://backend:8080/api/...`.
+- **Do shell do Claude, `curl 127.0.0.1:8080` pode não conectar** (sandbox; em 29/12/2026 conectou): se falhar, chamar a API de dentro da rede do Compose com `docker compose exec -T bot wget -qO- --header "X-Telegram-User-Id: <id>" http://backend:8080/api/...`.
 
 ---
 
