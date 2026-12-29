@@ -9,7 +9,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 ## Onde paramos (29/12/2026)
 
 - **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
-  1. **Login no backend** — PR #9 (mergeado). O passo novo do CI ficou fora dele e vai na branch `ci/start-backend-image`.
+  1. **Login no backend** — PR #9 (mergeado). O passo novo do CI ficou fora dele e vai no PR #10 (aberto).
   2. Base do painel: projeto, tela de login e dashboard do mês.
   3. Gastos (listar, filtrar, editar, excluir) e categorias.
   4. Cartões, faturas, parcelamentos, rendas, recorrentes e metas.
@@ -17,7 +17,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #9 mergeados.
+- PRs #1 a #9 mergeados; #10 aberto.
 
 ---
 
@@ -71,7 +71,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### CI sobe a imagem do backend (`ci/start-backend-image`) — 29/12/2026
+### PR #10 — CI sobe a imagem do backend (`ci/start-backend-image`) — aberto em 29/12/2026
 - O job `docker` só construía a imagem. Agora também sobe a do backend com um banco vazio e sem `BOT_TOKEN`, espera o healthcheck e confere as rotas do painel sem credencial. Conferido com um bug plantado (`BOT_TOKEN` obrigatório): os testes passavam, o passo novo barra.
 - Era para entrar no PR #9, que foi mergeado antes: enviar mudança em `.github/workflows/` exige a permissão `workflow` no `gh` (`gh auth refresh -h github.com -s workflow`).
 
