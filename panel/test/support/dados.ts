@@ -1,4 +1,4 @@
-import type { CategorySpending, CreditCardBill, Dashboard, User } from "../../src/api/types";
+import type { CategorySpending, CreditCard, CreditCardBill, Dashboard, Expense, ExpenseCategory, Page, User } from "../../src/api/types";
 
 export const usuario: User = {
   id: "0b1f6a52-3c1e-4c35-9a55-0d3b8a0c1a11",
@@ -41,4 +41,45 @@ export function mes(month: string, totalExpenses: number, extras: Partial<Dashbo
     creditCardBills: [],
     ...extras,
   };
+}
+
+export function categoriaCadastrada(name: string, extras: Partial<ExpenseCategory> = {}): ExpenseCategory {
+  return { id: `cat-${name}`, name, color: null, monthlyBudget: null, fallback: false, archived: false, ...extras };
+}
+
+export function cartao(name: string, extras: Partial<CreditCard> = {}): CreditCard {
+  return { id: `card-${name}`, name, closingDay: 3, dueDay: 10, creditLimit: null, archived: false, ...extras };
+}
+
+export const categorias = [
+  categoriaCadastrada("Lazer", { archived: true }),
+  categoriaCadastrada("Mercado", { color: "#22AA55", monthlyBudget: 1000 }),
+  categoriaCadastrada("Outros", { fallback: true }),
+  categoriaCadastrada("Pets", { archived: true }),
+  categoriaCadastrada("Transporte"),
+];
+
+export const cartoes = [cartao("Antigo", { archived: true }), cartao("Inter"), cartao("Nubank"), cartao("Velho", { archived: true })];
+
+export function gasto(description: string, extras: Partial<Expense> = {}): Expense {
+  return {
+    id: `gasto-${description}`,
+    categoryId: "cat-Mercado",
+    categoryName: "Mercado",
+    amount: 45.9,
+    description,
+    occurredOn: "2026-12-10",
+    source: "telegram_text",
+    creditCardId: null,
+    creditCardName: null,
+    billingMonth: null,
+    installment: null,
+    recurringExpenseId: null,
+    createdAt: "2026-12-10T12:00:00Z",
+    ...extras,
+  };
+}
+
+export function pagina(content: Expense[], extras: Partial<Page<Expense>> = {}): Page<Expense> {
+  return { content, page: 0, size: 20, totalElements: content.length, totalPages: content.length > 0 ? 1 : 0, ...extras };
 }

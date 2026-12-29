@@ -10,14 +10,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 - **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
   1. **Login no backend** — PRs #9 e #10 (mergeados).
-  2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (aberto).
-  3. Gastos (listar, filtrar, editar, excluir) e categorias.
-  4. Cartões, faturas, parcelamentos, rendas, recorrentes e metas.
+  2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (mergeado).
+  3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (aberto).
+  4. Cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas.
 - **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #10 mergeados; #11 aberto.
+- PRs #1 a #11 mergeados; #12 aberto.
 
 ---
 
@@ -25,7 +25,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ### Painel: o que falta
 - **Tornar o job `panel` obrigatório na proteção da `main`** (Settings → Branches no GitHub): hoje só `backend`, `bot` e `docker` barram o merge. Depende do usuário.
-- **Testar o painel com a conta real** (Telegram e Supabase): o PR #11 foi conferido com banco descartável e Telegram falso.
+- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11 e #12 foram conferidos com banco descartável e Telegram falso.
+- **Fora do plano, a decidir:** criar gasto pelo painel (a API já aceita), cor das categorias (guardada, mas sem tela) e restaurar categoria removida (a API não tem).
 - O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
 - **Limites conhecidos, aceitos enquanto o projeto é pessoal:** só há limite por conta (não por IP); quem sabe o telefone pode gastar os 5 pedidos da hora do dono; pedidos cujo envio falha não têm limite; a resposta do pedido revela se o número tem conta; não existe "sair de todos os aparelhos".
 
@@ -71,7 +72,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #11 — Base do painel (`feat/panel-base`) — aberto em 29/12/2026
+### PR #12 — Gastos e categorias no painel (`feat/panel-expenses`) — aberto em 29/12/2026
+- Páginas `/gastos` e `/categorias`, com menu no topo e `react-router`. O mês do resumo também passou para o endereço.
+- **Backend, `PUT /api/expenses/{id}`:** editar só a descrição recalculava a fatura pelo fechamento atual do cartão e podia mover o gasto de fatura sem aviso, contra a decisão de nov/2026. Agora só recalcula se o cartão ou a data mudarem. Gasto com categoria ou cartão removido também não podia ser salvo sem trocar os dois; agora pode mantê-los. 8 testes em `ExpenseEditingTest`.
+- Testes primeiro: especificação, rodada vermelha e revisão independente. O painel foi de 161 para 350 testes; o backend, de 156 para 164.
+- A revisão achou um defeito no código (cartão criado pelo bot com o painel aberto aparecia como "Sem cartão" na edição) e lacunas nos testes: Esc que o navegador fecharia sozinho, excluir o item errado depois de cancelar outro, cor de uma categoria vazando para a nova, orçamento zero virando vazio, 401 em cada gravação e o botão voltar depois de filtrar.
+- 51 bugs plantados, 50 pegos.
+
+### PR #11 — Base do painel (`feat/panel-base`) — mergeado em 29/12/2026 18:46 UTC
 - `panel/` novo: React 19 + Vite 8 + TypeScript, login em duas etapas e dashboard do mês. O backend não mudou.
 - Proxy de `/api` no Vite e no nginx, os dois removendo `X-Telegram-User-Id`. Serviço `panel` no Compose em `127.0.0.1:8081`; job `panel` e checagem do proxy no job `docker`.
 - Testes primeiro: especificação, 145 testes, rodada vermelha (140 falhando; os outros 5 só conferem o fuso dos testes e a parte do proxy já configurada) e revisão independente. Ficaram 161 testes.

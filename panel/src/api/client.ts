@@ -1,6 +1,17 @@
-import type { Dashboard, User } from "./types";
+import type {
+  CreditCard,
+  Dashboard,
+  Expense,
+  ExpenseCategory,
+  ExpenseCategoryInput,
+  ExpenseInput,
+  ExpenseQuery,
+  Page,
+  User,
+} from "./types";
 
 const TIMEOUT_MS = 30_000;
+const PAGE_SIZE = 20;
 const UNAVAILABLE_MESSAGE = "Não consegui falar com o servidor. Tente de novo em instantes.";
 
 export class ApiError extends Error {
@@ -81,6 +92,27 @@ async function request<T>(method: string, path: string, options: Options = {}): 
   return (response.status === 204 ? undefined : parse(text)) as T;
 }
 
+async function remove(path: string): Promise<void> {
+  try {
+    await request("DELETE", path);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) {
+      throw error;
+    }
+  }
+}
+
+function expenseParams({ from, to, categoryId, creditCardId, page }: ExpenseQuery): URLSearchParams {
+  const params = new URLSearchParams({ from, to, page: String(page), size: String(PAGE_SIZE) });
+  if (categoryId !== null) {
+    params.set("categoryId", categoryId);
+  }
+  if (creditCardId !== null) {
+    params.set("creditCardId", creditCardId);
+  }
+  return params;
+}
+
 export const api = {
   me: (signal?: AbortSignal) => request<User>("GET", "/api/me", { signal }),
   requestCode: async (phoneNumber: string): Promise<void> => {
@@ -90,4 +122,16 @@ export const api = {
   logout: () => request<void>("POST", "/api/auth/logout"),
   dashboard: (month: string | null, signal?: AbortSignal) =>
     request<Dashboard>("GET", month === null ? "/api/dashboard" : `/api/dashboard?month=${encodeURIComponent(month)}`, { signal }),
+  expenses: (query: ExpenseQuery, signal?: AbortSignal) => request<Page<Expense>>("GET", `/api/expenses?${expenseParams(query)}`, { signal }),
+  updateExpense: (id: string, input: ExpenseInput) => request<Expense>("PUT", `/api/expenses/${id}`, { body: input }),
+  deleteExpense: (id: string) => remove(`/api/expenses/${id}`),
+  deleteInstallmentPlan: (id: string) => remove(`/api/installment-plans/${id}`),
+  expenseCategories: (includeArchived: boolean, signal?: AbortSignal) =>
+    request<ExpenseCategory[]>("GET", `/api/expense-categories?includeArchived=${includeArchived}`, { signal }),
+  createExpenseCategory: (input: ExpenseCategoryInput) => request<ExpenseCategory>("POST", "/api/expense-categories", { body: input }),
+  updateExpenseCategory: (id: string, input: ExpenseCategoryInput) =>
+    request<ExpenseCategory>("PUT", `/api/expense-categories/${id}`, { body: input }),
+  deleteExpenseCategory: (id: string) => remove(`/api/expense-categories/${id}`),
+  creditCards: (includeArchived: boolean, signal?: AbortSignal) =>
+    request<CreditCard[]>("GET", `/api/credit-cards?includeArchived=${includeArchived}`, { signal }),
 };
