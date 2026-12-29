@@ -29,4 +29,13 @@ public interface IncomeRepository extends JpaRepository<Income, UUID> {
         where i.user = :user and i.receivedOn between :start and :end
         """)
     BigDecimal sumByUserAndPeriod(User user, LocalDate start, LocalDate end);
+
+    @Query("""
+        select new com.penny.repository.AmountByDay(i.receivedOn, sum(i.amount))
+        from Income i
+        where i.user = :user and i.receivedOn between :start and :end
+        group by i.receivedOn
+        order by i.receivedOn
+        """)
+    List<AmountByDay> sumByDay(User user, LocalDate start, LocalDate end);
 }

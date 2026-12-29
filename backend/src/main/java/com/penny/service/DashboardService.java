@@ -3,7 +3,10 @@ package com.penny.service;
 import com.penny.dto.DashboardResponse;
 import com.penny.dto.DashboardResponse.CategorySpending;
 import com.penny.dto.DashboardResponse.CreditCardBill;
+import com.penny.dto.DashboardResponse.DailyTotal;
+import com.penny.dto.DashboardResponse.MonthTotals;
 import com.penny.model.User;
+import com.penny.repository.AmountByDay;
 import com.penny.repository.AmountByKey;
 import com.penny.repository.CreditCardRepository;
 import com.penny.repository.ExpenseCategoryRepository;
@@ -22,9 +25,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 public class DashboardService {
+
+    private static final int HISTORY_MONTHS = 6;
 
     private final ExpenseRepository expenses;
     private final IncomeRepository incomes;
@@ -52,6 +58,10 @@ public class DashboardService {
         LocalDate start = month.atDay(1);
         LocalDate end = month.atEndOfMonth();
 
+        YearMonth firstMonth = month.minusMonths(HISTORY_MONTHS - 1);
+        List<AmountByDay> dailyExpenses = expenses.sumByDay(user, firstMonth.atDay(1), end);
+        List<AmountByDay> dailyIncome = incomes.sumByDay(user, firstMonth.atDay(1), end);
+
         BigDecimal totalExpenses = expenses.sumByUserAndPeriod(user, start, end);
         BigDecimal totalIncome = incomes.sumByUserAndPeriod(user, start, end);
 
@@ -61,8 +71,39 @@ public class DashboardService {
             totalExpenses,
             totalIncome.subtract(totalExpenses),
             spendingByCategory(user, start, end),
-            creditCardBills(user, start)
+            creditCardBills(user, start),
+            dailyTotals(dailyExpenses, month),
+            dailyTotals(dailyExpenses, month.minusMonths(1)),
+            history(dailyIncome, dailyExpenses, firstMonth)
         );
+    }
+
+    private static List<DailyTotal> dailyTotals(List<AmountByDay> amounts, YearMonth month) {
+        return amounts.stream()
+            .filter(amount -> YearMonth.from(amount.day()).equals(month))
+            .map(amount -> new DailyTotal(amount.day(), amount.total()))
+            .toList();
+    }
+
+    private static List<MonthTotals> history(List<AmountByDay> income, List<AmountByDay> expenses, YearMonth firstMonth) {
+        Map<YearMonth, BigDecimal> incomeByMonth = byMonth(income);
+        Map<YearMonth, BigDecimal> expensesByMonth = byMonth(expenses);
+        return IntStream.range(0, HISTORY_MONTHS)
+            .mapToObj(firstMonth::plusMonths)
+            .map(month -> new MonthTotals(
+                month.toString(),
+                incomeByMonth.getOrDefault(month, BigDecimal.ZERO),
+                expensesByMonth.getOrDefault(month, BigDecimal.ZERO)
+            ))
+            .toList();
+    }
+
+    private static Map<YearMonth, BigDecimal> byMonth(List<AmountByDay> amounts) {
+        return amounts.stream().collect(Collectors.toMap(
+            amount -> YearMonth.from(amount.day()),
+            AmountByDay::total,
+            BigDecimal::add
+        ));
     }
 
     private List<CategorySpending> spendingByCategory(User user, LocalDate start, LocalDate end) {
