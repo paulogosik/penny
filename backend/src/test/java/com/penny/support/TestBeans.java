@@ -15,6 +15,12 @@ public class TestBeans {
 
     @Bean
     @Primary
+    FakeLoginCodeSender fakeLoginCodeSender() {
+        return new FakeLoginCodeSender();
+    }
+
+    @Bean
+    @Primary
     MutableClock mutableClock() {
         return new MutableClock();
     }

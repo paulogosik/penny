@@ -28,12 +28,13 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 
 ### `backend/` — pronto para o bot e para o painel
 - Stack: **Java 21 (target) + Spring Boot 3.5.16 + Maven**, Spring Web, Spring Data JPA, Flyway, Bean Validation, Actuator.
-- Banco: **PostgreSQL no Supabase** (Session pooler), schema versionado com **Flyway** (`V1` schema inicial, `V2` controle de geração dos recorrentes, `V3` telefone do usuário) e **RLS ligado em todas as tabelas**.
+- Banco: **PostgreSQL no Supabase** (Session pooler), schema versionado com **Flyway** (`V1` schema inicial, `V2` controle de geração dos recorrentes, `V3` telefone do usuário, `V4` login do painel) e **RLS ligado em todas as tabelas**.
 - **Telefone obrigatório** para registrar gastos (`PUT /api/me/phone`; sem número, as rotas de gasto do bot respondem `PHONE_NUMBER_REQUIRED`).
 - API completa para o bot (cadastro no `/start`, mensagem de texto — gasto ou cadastro de cartão — e gasto por foto) e para o painel (CRUD de categorias, gastos, rendas, cartões, parcelamentos, recorrências, metas, fatura do cartão e dashboard). Ver tabela de endpoints abaixo.
+- **Login do painel** sem senha: código de 6 dígitos pelo Telegram e sessão de 30 dias em cookie (`/api/auth/*`).
 - IA: Gemini **`gemini-flash-lite-latest`**, com categorias e cartões do próprio usuário, data no fuso do usuário, detecção de parcelas e cartão, reconhecimento de cadastro de cartão no texto, e nova tentativa automática em erros temporários (429/5xx).
 - Gastos fixos e renda mensal são **gerados automaticamente** (agendador de hora em hora + na subida da aplicação).
-- **104 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS e chave do Gemini.
+- **156 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
 
 ### `bot/` — integrado ao backend
 - Stack: **Node.js + TypeScript** (ESM), **grammy** v1.41.1, **dotenv**.
@@ -45,7 +46,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **49 testes** com o `node:test` (`npm test`), sem rede: Telegram e backend falsos.
 
 ### `panel/` — não iniciado
-- Planejado; a pasta ainda não existe fisicamente. Stack não definido.
+- Planejado; a pasta ainda não existe fisicamente. Stack definida em 29/12/2026: **React + Vite + TypeScript** (site estático que consome a API do backend).
 
 ### Infra
 - **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080`.
@@ -121,9 +122,9 @@ bot/test/
 ```
 ├── PennyApplication.java
 ├── config/       # Clock, agendamento, registro do resolver de usuário
-├── web/          # @CurrentUser + resolver do cabeçalho X-Telegram-User-Id
+├── web/          # @CurrentUser + resolver (cookie de sessão ou cabeçalho X-Telegram-User-Id) e cookie da sessão
 ├── controller/   # endpoints REST (finos: validam e delegam)
-├── service/      # regras de negócio, Gemini, cálculo de fatura, geração de recorrentes
+├── service/      # regras de negócio, Gemini, cálculo de fatura, geração de recorrentes, login e envio do código pelo Telegram
 ├── repository/   # Spring Data JPA (+ Specifications para filtros)
 ├── model/        # entidades JPA (uma por tabela) + enums de origem com conversores
 ├── dto/          # records de request/response
@@ -131,17 +132,20 @@ bot/test/
 └── scheduler/    # agendador dos lançamentos recorrentes
 ```
 
-### Banco (10 tabelas)
-`users` · `expense_categories` · `income_categories` · `expenses` · `incomes` · `recurring_expenses` · `recurring_incomes` · `credit_cards` · `installment_plans` · `goals`
+### Banco (12 tabelas)
+`users` · `expense_categories` · `income_categories` · `expenses` · `incomes` · `recurring_expenses` · `recurring_incomes` · `credit_cards` · `installment_plans` · `goals` · `login_codes` · `panel_sessions`
 
 ### Endpoints
 
-Todas as rotas (exceto `PUT /api/me`, que cadastra) exigem o cabeçalho **`X-Telegram-User-Id`**.
+O **bot** se identifica pelo cabeçalho **`X-Telegram-User-Id`**; o **painel**, pelo cookie **`penny_session`** criado no login. As rotas `/api/auth/*` não exigem nenhum dos dois. `PUT /api/me` e `PUT /api/me/phone` só aceitam o cabeçalho.
 
 | Método | Rota | Uso |
 |--------|------|-----|
+| `POST` | `/api/auth/code` | Painel: gera o código de login e envia pelo Telegram |
+| `POST` | `/api/auth/verify` | Painel: confere o código, devolve o usuário e cria o cookie de sessão |
+| `POST` | `/api/auth/logout` | Painel: encerra a sessão do cookie |
 | `PUT` / `GET` | `/api/me` | Cadastro idempotente (cria categorias padrão) / perfil |
-| `PUT` | `/api/me/phone` | Salva o telefone (normalizado para E.164, único por conta) |
+| `PUT` | `/api/me/phone` | Só o bot: salva o telefone (normalizado para E.164, único por conta) |
 | `POST` | `/api/messages/text` | Bot: texto → IA → gasto salvo (parcelado vira plano) ou cartão cadastrado/atualizado; resposta com `type` `expense`, `credit_card_created` ou `credit_card_updated` |
 | `POST` | `/api/expenses/photo` | Bot: foto de recibo (base64) → IA → gasto salvo |
 | `GET` `POST` `PUT` `DELETE` | `/api/expenses` | Painel: listagem paginada com filtros e CRUD manual |
@@ -197,20 +201,30 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - **Recorrentes viram lançamentos reais** quando o dia chega (dia 31 em mês de 30 dias → último dia). `last_generated_month` impede que um lançamento apagado pelo usuário seja recriado.
   - **Pagar a fatura não gera gasto** (as compras já foram registradas).
   - Valores em `numeric(12,2)` ↔ `BigDecimal`.
-- **Identificação do usuário:** cabeçalho `X-Telegram-User-Id` (inteiro positivo; 0, negativo ou não numérico → `INVALID_HEADER`), resolvido para `@CurrentUser User` num único `HandlerMethodArgumentResolver`. **Provisório** até existir login no painel — a troca fica concentrada nesse resolver.
+- **Identificação do usuário:** um único `HandlerMethodArgumentResolver` resolve o `@CurrentUser User`:
+  - Cookie `penny_session` (painel) tem prioridade. Se ele veio e é inválido, responde 401 mesmo com cabeçalho válido.
+  - Sem cookie, vale o cabeçalho `X-Telegram-User-Id` (bot; inteiro positivo; em branco → `MISSING_HEADER`; 0, negativo ou não numérico → `INVALID_HEADER`).
+  - Sem nenhum dos dois → 401 `NOT_AUTHENTICATED`.
+  - **O cabeçalho continua sem prova de origem:** quem alcança o backend direto ainda entra como qualquer pessoa. O proxy do painel precisa **remover** esse cabeçalho, e a chave entre bot e backend é pré-requisito para expor o backend.
 - **Telefone (decisão de out/2026):**
   - **Obrigatório** e pedido no primeiro contato, explicando que serve para entrar no painel sem senha.
   - Capturado pelo botão nativo do Telegram (`request_contact`); o bot só aceita se `contact.user_id` for de quem enviou (impede compartilhar o contato de outra pessoa).
   - Guardado normalizado em **E.164** (`+5511987654321`), **único** por conta; a chave interna continua sendo o UUID (o número pode mudar — é só compartilhar de novo).
   - O ID do Telegram continua sendo como o bot identifica a pessoa em cada mensagem (o Telegram não envia o telefone nas mensagens).
 - **CI no GitHub Actions** (decisão de out/2026): grátis porque o repositório é público; jobs paralelos e sem segredos (classificador falso + Testcontainers); actions fixadas por versão principal (`checkout@v7`, `setup-java@v6`, `setup-node@v7`, `upload-artifact@v7`); `permissions: contents: read`; runs antigos do mesmo PR são cancelados. Proteção da `main` exige `backend`, `bot` e `docker` verdes, sem exigir review (o dono não pode aprovar o próprio PR) e permitindo bypass do admin.
-- **Login do painel (planejado, não implementado):** a pessoa digita o telefone no site → o backend manda um **código de 6 dígitos pelo Telegram** (via Bot API, `sendMessage` no chat da pessoa) → ela digita o código e entra. Código com validade de 5 min, uso único, até 5 tentativas, limite de pedidos e guardado com hash. Telefone sozinho nunca libera acesso. Sem número cadastrado, o site manda a pessoa abrir o bot.
+- **Login do painel (dez/2026):** a pessoa digita o telefone → o backend manda um **código de 6 dígitos pelo Telegram** (Bot API `sendMessage`, com o mesmo `BOT_TOKEN`) → ela digita o código e ganha a sessão. Telefone sozinho nunca libera acesso. Sem número cadastrado → `PHONE_NUMBER_NOT_REGISTERED`, mandando abrir o bot.
+  - **Código:** vale 5 min, uso único, só o último vale, até 5 tentativas (`TOO_MANY_LOGIN_ATTEMPTS`). Errado, vencido ou usado respondem igual: 401 `INVALID_LOGIN_CODE`. Gravado como HMAC-SHA256 com chave derivada do `BOT_TOKEN` (hash simples de 6 dígitos se quebra na hora).
+  - **Pedidos:** 60 s entre dois e no máximo 5 por hora deslizante por conta (`LOGIN_CODE_RATE_LIMITED`). Envio que falha apaga o código e não conta.
+  - **Sessão:** 30 dias fixos, token aleatório de 32 bytes guardado só como SHA-256; cookie `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`. `PANEL_COOKIE_SECURE=false` desliga o `Secure` para teste local sem HTTPS.
+  - Pedidos e tentativas são serializados travando a linha do usuário (`findByPhoneNumberForUpdate`). O `verify` usa `noRollbackFor = ApiException.class`, senão o rollback desfaria a contagem de tentativas. O envio ao Telegram acontece fora da transação e sem nova tentativa.
+  - O token do bot vai na URL da Bot API: exceções do `RestClient` **nunca** são logadas com a mensagem nem encadeadas como causa.
+  - Telefone só muda pelo bot (`PUT /api/me/phone` exige o cabeçalho), porque o número precisa vir do contato confirmado pelo Telegram.
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
 
 ## Decisões de estrutura
 - `LICENSE` e `README.md` (visão geral) na raiz; cada subprojeto tem seu `README.md`.
 - `.gitignore` da raiz é próprio do monorepo; o backend tem também o seu (`backend/.gitignore`).
-- Variáveis de ambiente: `bot/.env` (`BOT_TOKEN`, `BACKEND_URL`) e `backend/.env` (`GEMINI_API_KEY`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`), com templates `.env.example`.
+- Variáveis de ambiente: `bot/.env` (`BOT_TOKEN`, `BACKEND_URL`) e `backend/.env` (`GEMINI_API_KEY`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `BOT_TOKEN` igual ao do bot e, opcional, `PANEL_COOKIE_SECURE`), com templates `.env.example`.
 - **`DB_URL` no formato JDBC, sem credenciais:** `jdbc:postgresql://<host-do-session-pooler>:5432/postgres?sslmode=require`; usuário e senha só em `DB_USERNAME`/`DB_PASSWORD`.
 - O Spring lê `backend/.env` via `spring.config.import=optional:file:.env[.properties]` (rodar a partir de `backend/`). No Docker, o Compose injeta as variáveis com **`env_file` em `format: raw`** (sem interpolar `$`).
 - Testes usam o profile `test` (`src/test/resources/application-test.properties`), com agendador desligado.
@@ -244,13 +258,15 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Enums gravados como texto minúsculo no banco via `AttributeConverter` e serializados com `@JsonValue`.
   - Colunas `smallint` mapeadas como `Integer` com `@JdbcTypeCode(SqlTypes.SMALLINT)`.
   - Datas "de hoje" sempre via `Clock` injetado + fuso do usuário, nunca `LocalDate.now()` puro.
-- **Testes:** classe base `IntegrationTest` (MockMvc + Testcontainers + `FakeExpenseClassifier` + `MutableClock`); cada teste cria seu próprio usuário com ID único em vez de limpar o banco.
-  - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest` e `PlatformSecurityTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
+- **Testes:** classe base `IntegrationTest` (MockMvc + Testcontainers + `FakeExpenseClassifier` + `FakeLoginCodeSender` + `MutableClock`; `logIn(user)` devolve o cookie de sessão); cada teste cria seu próprio usuário com ID único em vez de limpar o banco.
+  - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest`, `PlatformSecurityTest`, `LoginCodeRequestTest`, `LoginVerificationTest` e `PanelSessionTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
   - **Funcionalidade nova começa pelos testes** (pedido do usuário, nov/2026): especificação → testes → revisão independente dos testes (agente que só vê a especificação e os testes) → rodar contra um esqueleto só com tipos e ver falhar → código → plantar bugs para conferir que os testes pegam.
   - Bot: `test/*.test.ts` com descrições em português; `TelegramFalso` captura as chamadas à Bot API, `BackendFalso` é um servidor HTTP local, `interceptarDownloads` simula o download de fotos e `capturarErros` silencia e lê o `console.error`.
 - **CI:** testes nunca podem depender de segredos ou serviços externos reais (Gemini, Supabase, Telegram) — senão quebram no GitHub Actions. Um PR só vai para merge com o CI verde.
 
 ## Problemas e soluções
+- **Máquina sem JDK:** rodar o Maven num container `eclipse-temurin:21-jdk` com o socket do Docker montado e `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (comando no `MEMORY.md`).
+- **Teste de concorrência com uma rodada só passa por sorte:** sem a trava no banco, um teste com 8 pedidos simultâneos chegou a passar; repetir em várias rodadas.
 - **JDK 25 na máquina x suporte do Spring Boot:** compilamos mirando **Java 21 (LTS)**.
 - **`gemini-1.5-flash` descontinuado (404) e linha 2.5 bloqueada para chaves novas:** migramos para aliases. Em out/2026 a linha Flash principal ficou sobrecarregada (503) → `gemini-flash-lite-latest` + nova tentativa automática.
 - **Spring Boot não lê `.env` nativamente:** `spring.config.import=optional:file:.env[.properties]`.
@@ -275,9 +291,9 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Painel (próximo passo):** definir stack; login com código pelo Telegram; consumir a API existente.
+- **Painel (próximo passo):** criar `panel/` com React + Vite + TypeScript, tela de login (rotas `/api/auth/*`) e dashboard do mês; o proxy precisa remover o cabeçalho `X-Telegram-User-Id`. Depois: gastos e categorias; por fim, cartões, faturas, parcelamentos, rendas, recorrentes e metas.
 - **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
-- **Backend:** rotas do login por código + sessão do painel (trocar o resolver de usuário), chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit), recibos no Supabase Storage (`receipt_path`), deploy.
+- **Backend:** chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit, inclusive por IP no login), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.
 
 ---
@@ -287,7 +303,7 @@ Detalhes e status em [`MEMORY.md`](./MEMORY.md).
 - Provider de IA definido: **Google Gemini** (modelo atual: `gemini-flash-lite-latest`). Não sugerir outros providers.
 - **Monorepo:** bot, backend e painel vivem no mesmo repositório (pastas irmãs). Não sugerir separar em repositórios distintos.
 - O bot usa ESM (`"type": "module"`); manter compatibilidade ao adicionar dependências.
-- O painel ainda não tem stack definido — não assumir framework sem perguntar.
+- O painel usa **React + Vite + TypeScript** (decisão de 29/12/2026). Não sugerir outros frameworks.
 - O backend usa **Spring Boot 3.5.16 com Maven**, bytecode alvo **Java 21**; DTOs como Java records. Não sugerir outros frameworks Java.
 - **Não escrever comentários** em nenhum código; não remover comentários existentes sem pedido explícito.
 - Mudanças de schema **sempre** por nova migration Flyway (`V<n>__descricao.sql`), nunca editando uma já aplicada.

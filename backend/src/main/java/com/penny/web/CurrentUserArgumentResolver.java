@@ -1,9 +1,10 @@
 package com.penny.web;
 
 import com.penny.exception.ApiException;
-import com.penny.exception.NotFoundException;
 import com.penny.model.User;
-import com.penny.repository.UserRepository;
+import com.penny.service.PanelSessionService;
+import com.penny.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -12,15 +13,19 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
+import java.util.Optional;
+
 @Component
 public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver {
 
     public static final String HEADER = "X-Telegram-User-Id";
 
-    private final UserRepository userRepository;
+    private final UserService userService;
+    private final PanelSessionService panelSessions;
 
-    public CurrentUserArgumentResolver(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public CurrentUserArgumentResolver(UserService userService, PanelSessionService panelSessions) {
+        this.userService = userService;
+        this.panelSessions = panelSessions;
     }
 
     @Override
@@ -35,12 +40,15 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
         NativeWebRequest webRequest,
         WebDataBinderFactory binderFactory
     ) {
-        long telegramUserId = parseTelegramUserId(webRequest.getHeader(HEADER));
-        return userRepository.findByTelegramUserId(telegramUserId)
-            .orElseThrow(() -> new NotFoundException(
-                "USER_NOT_REGISTERED",
-                "Usuário não cadastrado. Envie /start para o bot primeiro."
-            ));
+        Optional<String> sessionToken = SessionCookies.read(webRequest.getNativeRequest(HttpServletRequest.class));
+        if (sessionToken.isPresent()) {
+            return panelSessions.findUser(sessionToken.get()).orElseThrow(CurrentUserArgumentResolver::notAuthenticated);
+        }
+        String header = webRequest.getHeader(HEADER);
+        if (header == null) {
+            throw notAuthenticated();
+        }
+        return userService.getByTelegramUserId(parseTelegramUserId(header));
     }
 
     public static long parseTelegramUserId(String header) {
@@ -61,5 +69,9 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
 
     private static ApiException invalidHeader() {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_HEADER", "Cabeçalho " + HEADER + " inválido.");
+    }
+
+    private static ApiException notAuthenticated() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "NOT_AUTHENTICATED", "Entre no painel para continuar.");
     }
 }

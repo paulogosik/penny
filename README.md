@@ -18,7 +18,7 @@ Telegram → bot (Node.js) → backend (Java/Spring Boot) → PostgreSQL (Supaba
 | [`backend/`](./backend/) | API REST em Java (Spring Boot) — classificação por IA e persistência. |
 | [`compose.yaml`](./compose.yaml) | Orquestração dos serviços com Docker Compose. |
 
-Um **painel admin** (renda, gastos fixos, categorias, dashboards) está planejado, mas ainda não foi iniciado. A API que ele vai consumir já está pronta no backend.
+Um **painel admin** (renda, gastos fixos, categorias, dashboards) está planejado, com **React + Vite + TypeScript**, mas ainda não foi iniciado. A API que ele vai consumir, inclusive o login, já está pronta no backend.
 
 ---
 
@@ -28,11 +28,11 @@ Cada serviço tem o próprio `Dockerfile` (build multi-stage) e o `compose.yaml`
 
 ```bash
 cp bot/.env.example bot/.env           # defina BOT_TOKEN
-cp backend/.env.example backend/.env   # defina GEMINI_API_KEY e as variáveis DB_* do Supabase
+cp backend/.env.example backend/.env   # defina GEMINI_API_KEY, as variáveis DB_* do Supabase e o mesmo BOT_TOKEN do bot
 docker compose up --build
 ```
 
-- O backend fica em `http://localhost:8080`, só para a própria máquina (a porta não é aberta para a rede, porque o backend ainda não tem login), e tem healthcheck em `/actuator/health`.
+- O backend fica em `http://localhost:8080`, só para a própria máquina (a porta não é aberta para a rede, porque o cabeçalho que identifica o bot ainda não tem senha), e tem healthcheck em `/actuator/health`.
 - O bot só sobe depois que o backend está saudável e fala com ele por `http://backend:8080` (rede interna do Compose).
 
 Comandos úteis:
@@ -75,17 +75,21 @@ API REST que classifica os gastos com IA e cuida de toda a regra de negócio. Pa
 - **Gastos por texto e por foto de recibo**, classificados pelo Google Gemini (`gemini-flash-lite-latest`) com as categorias e os cartões do próprio usuário, a data no fuso dele e detecção de compras parceladas. No texto, a IA também reconhece o **cadastro de um cartão**.
 - **Cartões de crédito** com fatura calculada pelo dia de fechamento e vencimento, e **parcelamentos** distribuídos nas faturas seguintes.
 - **Gastos fixos e renda mensal** gerados automaticamente todo mês.
+- **Login do painel sem senha:** a pessoa digita o telefone, recebe um código de 6 dígitos no Telegram e ganha uma sessão de 30 dias em cookie.
 - **Categorias** de gasto e de renda gerenciadas pelo usuário (com orçamento mensal), **metas** de economia e **dashboard** do mês.
 - Banco **PostgreSQL no [Supabase](https://supabase.com/)**, com o schema versionado via **Flyway** em [`db/migration`](./backend/src/main/resources/db/migration/) e RLS ligado em todas as tabelas.
 
 **API**
 
-Todas as rotas identificam o usuário pelo cabeçalho `X-Telegram-User-Id` (provisório, até existir login no painel). Erros seguem o formato `{ "code", "message", "fields" }`.
+O painel se identifica pelo cookie de sessão criado no login; o bot, pelo cabeçalho `X-Telegram-User-Id`. Se vierem os dois, vale o cookie. Erros seguem o formato `{ "code", "message", "fields" }`.
 
 | Rota | Uso |
 |------|-----|
-| `PUT /api/me` | Cadastro (cria as categorias padrão); idempotente |
-| `PUT /api/me/phone` | Salva o telefone (obrigatório para registrar gastos) |
+| `POST /api/auth/code` | Painel: envia o código de login pelo Telegram para o telefone informado |
+| `POST /api/auth/verify` | Painel: confere o código e cria a sessão (cookie `penny_session`) |
+| `POST /api/auth/logout` | Painel: encerra a sessão |
+| `PUT /api/me` | Bot: cadastro (cria as categorias padrão); idempotente |
+| `PUT /api/me/phone` | Bot: salva o telefone (obrigatório para registrar gastos) |
 | `POST /api/messages/text` · `POST /api/expenses/photo` | Bot: mensagem de texto (gasto ou cadastro de cartão) e foto de recibo |
 | `/api/expenses` | Listagem paginada com filtros (`from`, `to`, `categoryId`, `creditCardId`, `billingMonth`) e CRUD |
 | `/api/installment-plans` | Compras parceladas |
@@ -100,7 +104,7 @@ Todas as rotas identificam o usuário pelo cabeçalho `X-Telegram-User-Id` (prov
 **Como rodar sem Docker**
 ```bash
 cd backend
-cp .env.example .env   # defina GEMINI_API_KEY e as variáveis DB_*
+cp .env.example .env   # defina GEMINI_API_KEY, as variáveis DB_* e o BOT_TOKEN
 ./mvnw spring-boot:run # sobe em http://localhost:8080
 ```
 
@@ -136,7 +140,7 @@ cd bot
 npm test      # compila e roda os testes com o node:test, sem Telegram nem backend de verdade
 ```
 
-Além dos fluxos de cada funcionalidade, as duas suítes cobrem segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato padrão de erro sem detalhes internos, RLS em todas as tabelas, Actuator fechado, CORS, chave do Gemini fora da URL, bot só em conversa privada e token do bot fora dos logs.
+Além dos fluxos de cada funcionalidade, as duas suítes cobrem segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato padrão de erro sem detalhes internos, RLS em todas as tabelas, Actuator fechado, CORS, limites e uso único do código de login, chave do Gemini fora da URL, bot só em conversa privada e token do bot fora dos logs.
 
 ---
 
@@ -150,7 +154,7 @@ Cada PR e cada push na `main` rodam o workflow [`ci.yml`](./.github/workflows/ci
 | `bot` | `npm ci`, compilação do TypeScript e testes (`npm test`) |
 | `docker` | Build das imagens do backend e do bot |
 
-O CI não precisa de nenhum segredo: os testes usam um classificador de IA falso e um banco descartável. A `main` só aceita merge com as três verificações verdes.
+O CI não precisa de nenhum segredo: os testes usam um classificador de IA falso, um Telegram falso e um banco descartável. A `main` só aceita merge com as três verificações verdes.
 
 ---
 

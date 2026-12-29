@@ -6,24 +6,28 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ---
 
-## Onde paramos (03/12/2026)
+## Onde paramos (29/12/2026)
 
-- **Bot testado de ponta a ponta no Telegram real** (Telegram Web no Chrome do usuário, backend e bot no Docker, Supabase e Gemini reais): cadastro com telefone, gasto por texto e por foto, mensagem que não é gasto, cadastro/atualização/recusa de cartão, compra parcelada e conferência pela API (gastos, parcelas, fatura e dashboard batendo).
-- O teste achou dois problemas no cartão, corrigidos no **PR #8** (aberto): o limite às vezes não era salvo e "fecha dia 40" respondia "faltou o dia". Backend com 104 testes e bot com 49.
-- **Decisões do usuário (03/12/2026):** o próximo passo é o **painel**; o deploy fica **por último**, depois do painel pronto e aprovado (talvez nem seja feito); **não** abrir para outras pessoas por enquanto (projeto pessoal), então lista de liberados, rate limit e processamento em paralelo não são prioridade.
-- **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026 (almoço, Uber, padaria pela foto e café). Ficam como dados de exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #7 mergeados; #8 aberto.
-- Próxima ação sugerida: mergear o #8 e definir a stack do painel (perguntar ao usuário).
+- **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
+  1. **Login no backend** — PR #9 (aberto).
+  2. Base do painel: projeto, tela de login e dashboard do mês.
+  3. Gastos (listar, filtrar, editar, excluir) e categorias.
+  4. Cartões, faturas, parcelamentos, rendas, recorrentes e metas.
+- **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
+- **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
+- **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
+- **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
+- PRs #1 a #8 mergeados; #9 aberto.
 
 ---
 
 ## Pendências e decisões em aberto
 
-### Login do painel por código no Telegram (desenhado, não implementado)
-- `POST /api/auth/code` `{ phoneNumber }` → se não existe conta com o número, responde para a pessoa abrir o bot; se existe, gera código de 6 dígitos e envia com `sendMessage` (Bot API, `chat_id` = `telegram_user_id`) usando o mesmo `BOT_TOKEN`.
-- `POST /api/auth/verify` `{ phoneNumber, code }` → sessão do painel; trocar `CurrentUserArgumentResolver` para aceitar a sessão.
-- Regras: validade de 5 min, uso único, até 5 tentativas, limite de pedidos por telefone, código guardado com hash, mensagem "se não foi você, ignore".
-- O backend vai precisar do `BOT_TOKEN` no `.env` dele.
+### Login do painel: o que falta (o backend foi feito no PR #9)
+- **O proxy do painel precisa remover o cabeçalho `X-Telegram-User-Id`** (nginx e Vite). Sem isso, qualquer visitante do painel entraria como outra pessoa só mandando o cabeçalho, e o login não protegeria nada.
+- O campo de telefone do painel precisa mandar o código do país (+55 por padrão): "11987654321" vira +1 198... e responde "conta não encontrada".
+- O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
+- **Limites conhecidos, aceitos enquanto o projeto é pessoal:** só há limite por conta (não por IP); quem sabe o telefone pode gastar os 5 pedidos da hora do dono; pedidos cujo envio falha não têm limite; a resposta do pedido revela se o número tem conta; não existe "sair de todos os aparelhos".
 
 ### CD (deploy contínuo) — por último
 - Decisão do usuário (03/12/2026): só depois do painel pronto, testado e aprovado; ele ainda não sabe se o projeto vai ser publicado.
@@ -38,7 +42,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ### Antes de expor o backend fora da máquina
 - Fora de prioridade por decisão do usuário (03/12/2026): o projeto é pessoal e não vai ser aberto para outras pessoas por enquanto.
-- **Autenticação:** hoje qualquer um que alcance o backend pode se passar por qualquer usuário via `X-Telegram-User-Id`. Trocar o resolver (`web/CurrentUserArgumentResolver`) quando o login do painel existir.
+- **Autenticação:** hoje qualquer um que alcance o backend pode se passar por qualquer usuário via `X-Telegram-User-Id`. O login do painel (PR #9) não muda isso: o cabeçalho continua aceito para o bot. A chave abaixo é o que resolve.
 - **Chave de API entre bot e backend** (segredo compartilhado num cabeçalho).
 - **Quem pode usar o bot** (lista de liberados) — o usuário decidiu tratar depois, junto com a criação de contas.
 - **Limite de uso (rate limit):** qualquer pessoa que achar o bot pode se cadastrar e gastar a cota do Gemini (cada mensagem faz até 3 chamadas).
@@ -52,12 +56,12 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Baixo risco:** data vinda da IA sem limite (pode cair em 1900 ou 2100); tipo da imagem não é conferido com o conteúdo (o Gemini recusa o que não for imagem); comparação de nome de cartão por "contém" (um cartão chamado "C" casa com qualquer texto com "c").
 
 ### Decisões em aberto
-- **Stack do painel** e **forma de login** (perguntar ao usuário, não assumir).
 - **Dashboard por data da compra ou por fatura:** hoje soma por `occurred_on`; o banco já guarda `billing_month` para a visão por fatura.
 - **Recibos no Supabase Storage:** coluna `expenses.receipt_path` existe, upload não implementado (exigiria bucket privado + service role key).
 - **Deploy** (onde hospedar backend e bot).
 
 ### Melhorias pequenas anotadas
+- As 3 tentativas ao Gemini cabem em cerca de 5 s. Em 29/12/2026 um 503 durou mais que isso e a pessoa recebeu "IA sobrecarregada"; reenviar logo depois funcionou. Avaliar esperas maiores.
 - Geração de recorrentes cobre só o mês atual (se o app ficar fora do ar um mês inteiro, aquele mês não é gerado retroativamente).
 - Uma mensagem de gasto enviada antes do cadastro é descartada (o bot cadastra e pede o número; a pessoa reenvia).
 - A legenda de uma foto de recibo é ignorada (poderia virar dica para a IA).
@@ -67,7 +71,16 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #8 — Limite e dia inválido do cartão (`fix/credit-card-limit-and-day`) — aberto em 03/12/2026
+### PR #9 — Login do painel no backend (`feat/panel-login`) — aberto em 29/12/2026
+- Rotas `POST /api/auth/code`, `/verify` e `/logout`; migration **V4** (`login_codes`, `panel_sessions`, com RLS); envio pela Bot API (`TelegramLoginCodeSender`); cookie de sessão aceito em todas as rotas do usuário, com prioridade sobre o cabeçalho.
+- Escolhas feitas na implementação (o desenho não definia): 60 s entre pedidos e 5 por hora; sessão fixa de 30 dias; HMAC do código com chave derivada do `BOT_TOKEN`; mesma resposta para código errado, vencido ou usado.
+- **Mudanças de comportamento:** sem cookie e sem cabeçalho agora é 401 `NOT_AUTHENTICATED` (antes 400 `MISSING_HEADER`); `PUT /api/me/phone` só aceita o cabeçalho do bot. O bot não precisou mudar.
+- Testes primeiro: especificação com 36 regras; 52 testes novos (156 no total); rodada vermelha contra esqueleto; 28 bugs plantados, todos pegos.
+- A revisão independente achou lacunas reais, corrigidas: janela da hora fixa em vez de deslizante, repetição do envio após timeout (o servidor falso atendia um por vez e escondia), cookie velho impedindo novo login, código no log em caso de falha, segredo do hash não ligado à configuração e concorrência passando por sorte.
+- Conferência na imagem Docker com Postgres descartável e Telegram falso: fluxo completo, sem segredos no log, e a aplicação sobe sem `BOT_TOKEN` (só o login responde `TELEGRAM_UNAVAILABLE`).
+- **Teste real (29/12/2026):** código entregue em cerca de 2 s; entrada, recusa de código errado, antigo e repetido, e logout; dashboard, gastos, cartões e parcelas idênticos pela sessão e pelo cabeçalho do bot; no Chrome, com um proxy local que remove o cabeçalho, o cookie sobrevive a recarregar a página, não é visível ao JavaScript e o cabeçalho forjado não entra. O bot continuou normal; o gasto de teste foi apagado.
+
+### PR #8 — Limite e dia inválido do cartão (`fix/credit-card-limit-and-day`) — mergeado em 03/12/2026 20:40 UTC
 - Origem: teste manual no Telegram real. "limite de 3000" deixava o cartão sem limite, e "fecha dia 40" respondia "faltou o dia de fechamento" em vez de dia inválido.
 - Diagnóstico com chamadas diretas ao Gemini usando o mesmo prompt e schema do backend: o backend estava certo. A IA **omitia** o campo `creditLimit` de vez em quando (na mesma frase, uma vez veio 3000 e outra o campo nem apareceu) e devolvia `null` para "dia 40" porque o prompt pedia "de 1 a 31".
 - Correção só no `GeminiExpenseClassifier`: todos os campos do schema de texto passaram a ser `required` (com `nullable`), e o prompt pede os dias exatamente como o usuário escreveu, deixando a validação para o backend (`INVALID_CREDIT_CARD_DAY`, que já existia).
@@ -147,11 +160,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto.** Rodadas de diagnóstico seguidas esbarram nela (429).
 - **Diagnosticar a IA sem mexer no código:** montar o mesmo corpo (prompt + `responseSchema`) num script Python, chamar com `curl` e a chave no cabeçalho lida do `backend/.env` sem imprimir. Rodar várias vezes: a saída varia entre chamadas.
 - **Teste manual no Telegram Web (Chrome do usuário):** texto pelo campo de mensagem; foto colando a imagem (`osascript -e 'set the clipboard to (read (POSIX file "<png>") as «class PNGf»)'` + `cmd+v`), porque os `input type=file` escondidos não abrem o envio.
-- **Do shell do Claude, `curl 127.0.0.1:8080` não conecta** (sandbox): chamar a API de dentro da rede do Compose com `docker compose exec -T bot wget -qO- --header "X-Telegram-User-Id: <id>" http://backend:8080/api/...`.
+- **Do shell do Claude, `curl 127.0.0.1:8080` pode não conectar** (sandbox; em 29/12/2026 conectou): se falhar, chamar a API de dentro da rede do Compose com `docker compose exec -T bot wget -qO- --header "X-Telegram-User-Id: <id>" http://backend:8080/api/...`.
 
 ---
 
 ## Ambiente
-- macOS com Docker Desktop, JDK 25, Node 26 (imagem Docker usa Node 24 LTS e Java 21).
+- macOS com Docker Desktop e Node (imagem Docker usa Node 24 LTS e Java 21). **Em 29/12/2026 a máquina estava sem JDK**; os testes do backend rodam num container, a partir da raiz do repositório:
+  ```bash
+  docker run --rm -v "$PWD/backend":/app -v penny-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app eclipse-temurin:21-jdk ./mvnw -B test
+  ```
 - Supabase: Postgres 17.11, região `us-east-1`, conexão via Session pooler.
 - Repositório: `github.com/paulogosik/penny`, branch principal `main`, trabalho em branches + PR mergeado pelo usuário.

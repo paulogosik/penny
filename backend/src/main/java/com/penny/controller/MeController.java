@@ -46,7 +46,13 @@ public class MeController {
     }
 
     @PutMapping("/phone")
-    public UserResponse updatePhoneNumber(@CurrentUser User user, @Valid @RequestBody PhoneNumberRequest request) {
-        return userService.updatePhoneNumber(user, request.phoneNumber());
+    public UserResponse updatePhoneNumber(
+        @RequestHeader(value = CurrentUserArgumentResolver.HEADER, required = false) String telegramUserId,
+        @Valid @RequestBody PhoneNumberRequest request
+    ) {
+        return userService.updatePhoneNumber(
+            CurrentUserArgumentResolver.parseTelegramUserId(telegramUserId),
+            request.phoneNumber()
+        );
     }
 }
