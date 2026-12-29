@@ -2,6 +2,8 @@
 
 Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Telegram e vê o resumo do mês. Site estático em React que só conversa com o backend.
 
+![Dashboard do mês, com dados fictícios](./docs/dashboard.jpg)
+
 ## O que já tem
 
 - **Login sem senha:** telefone → código de 6 dígitos no Telegram → sessão de 30 dias em cookie.
