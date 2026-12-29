@@ -21,3 +21,11 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+
+  panel:
+    build: ./panel
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - backend
+    restart: unless-stopped

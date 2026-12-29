@@ -8,7 +8,7 @@
 
 - **`bot/`** — Bot do Telegram (Node.js) onde o usuário registra gastos (texto ou foto).
 - **`backend/`** — API REST em Java (Spring Boot) responsável pela IA, persistência e regras de negócio.
-- **`panel/`** — Painel admin web (ainda não implementado) para gerenciar renda, gastos fixos, categorias e dashboards.
+- **`panel/`** — Painel web (React + Vite + TypeScript): login e dashboard do mês prontos; gestão de gastos, categorias, cartões, rendas, recorrentes e metas nas próximas etapas.
 
 ## Visão do produto
 
@@ -45,12 +45,15 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Só responde em conversa privada**; em grupos fica em silêncio.
 - **49 testes** com o `node:test` (`npm test`), sem rede: Telegram e backend falsos.
 
-### `panel/` — não iniciado
-- Planejado; a pasta ainda não existe fisicamente. Stack definida em 29/12/2026: **React + Vite + TypeScript** (site estático que consome a API do backend).
+### `panel/` — login e dashboard do mês
+- Stack: **React 19 + Vite 8 + TypeScript** (ESM), sem biblioteca de rotas, de estado ou de componentes. Site estático servido por **nginx**, que também faz o proxy de `/api`.
+- **Login:** telefone (Brasil por padrão, `+` para outros países) → código do Telegram → dashboard. Reenvio liberado após 60 s; "Já tenho um código" para quem recarregou a página.
+- **Dashboard:** gastos, renda e saldo; gastos por categoria; orçamentos; faturas. Navegação por mês, tema claro e escuro, celular.
+- **161 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
 
 ### Infra
-- **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080`.
-- **CI:** GitHub Actions (`.github/workflows/ci.yml`) em todo PR e push na `main`, com os jobs `backend` (`./mvnw verify`), `bot` (`npm ci` + build + `npm test`) e `docker` (build das duas imagens, subida da imagem do backend com um banco vazio e sem `BOT_TOKEN`, e checagem das rotas do painel sem credencial). A `main` exige os três verdes para merge.
+- **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`, `panel/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080` e o painel só em `127.0.0.1:8081`.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) em todo PR e push na `main`, com os jobs `backend` (`./mvnw verify`), `bot` e `panel` (`npm ci` + build + `npm test`) e `docker` (build das três imagens, subida da imagem do backend com um banco vazio e sem `BOT_TOKEN`, checagem das rotas do painel sem credencial e do proxy do painel). A `main` exige `backend`, `bot` e `docker` verdes para merge; o `panel` ainda não é obrigatório.
 - **CD:** ainda não existe — depende de escolher a hospedagem (ver `MEMORY.md`).
 
 ---
@@ -61,9 +64,11 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 Telegram → bot (Node.js) → backend (Java/Spring Boot) → PostgreSQL (Supabase)
                                      ↕
                                  Gemini AI
+
+Navegador → panel (nginx: site + proxy de /api) → backend
 ```
 
-O bot é uma **camada fina**: recebe mensagens do Telegram, faz validações técnicas mínimas (mensagem não vazia, tamanho de foto aceitável) e chama o backend via HTTP. Toda lógica de negócio vive no backend. O painel (futuro) também consome só o backend.
+O bot é uma **camada fina**: recebe mensagens do Telegram, faz validações técnicas mínimas (mensagem não vazia, tamanho de foto aceitável) e chama o backend via HTTP. Toda lógica de negócio vive no backend. O painel também consome só o backend.
 
 ---
 
@@ -104,6 +109,35 @@ bot/test/
 - `services/api.ts` — único ponto de contato com o backend; encapsula URLs, o cabeçalho `X-Telegram-User-Id`, timeout (90s) e a serialização.
 - `types.ts` — define os formatos de request/response trocados com o backend.
 - Validações só técnicas (texto até 1000 caracteres, foto até 10 MB, contato pertencer a quem enviou). Sem lógica de IA, sem acesso a banco de dados — tudo isso fica no backend.
+
+---
+
+## `panel/`
+
+### Estrutura (`panel/`)
+
+```
+panel/
+├── vite.config.ts       # build, proxy de /api no desenvolvimento e configuração do Vitest
+├── nginx/default.conf.template  # produção: site estático, proxy de /api e cabeçalhos de segurança
+├── src/
+│   ├── App.tsx          # sessão: verificando, falha, fora ou dentro
+│   ├── api/             # client.ts (único ponto de contato com o backend, ApiError) e types.ts (contrato)
+│   ├── login/           # LoginPage, PhoneStep, CodeStep, ResendButton
+│   ├── dashboard/       # DashboardPage, MonthNav, Totals, CategoryTable, BudgetList, BillList
+│   ├── components/      # Brand, Loading, Failure
+│   ├── lib/             # phone.ts (E.164) e format.ts (dinheiro, datas, meses)
+│   └── styles.css       # cores dos dois temas em variáveis CSS e layout
+└── test/
+    ├── support/         # BackendFalso (troca o fetch), dados de exemplo e atalhos de tela
+    ├── *.test.tsx       # telas, em jsdom: login, sessão e dashboard
+    └── *.test.ts        # em Node: telefone, formatos, cliente HTTP e proxy do Vite
+```
+
+### Responsabilidades do painel
+- Só apresentação: regras e cálculos ficam no backend. O dashboard abre **sem** `month`, porque quem sabe o mês atual no fuso da pessoa é o backend.
+- `api/client.ts` é o único lugar com `fetch`: caminhos relativos, prazo de 30 s e erros sempre como `ApiError`.
+- Não grava nada no navegador (`localStorage`, `sessionStorage` ou cookies); a sessão é o cookie `HttpOnly` do backend.
 
 ---
 
@@ -205,7 +239,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Cookie `penny_session` (painel) tem prioridade. Se ele veio e é inválido, responde 401 mesmo com cabeçalho válido.
   - Sem cookie, vale o cabeçalho `X-Telegram-User-Id` (bot; inteiro positivo; em branco → `MISSING_HEADER`; 0, negativo ou não numérico → `INVALID_HEADER`).
   - Sem nenhum dos dois → 401 `NOT_AUTHENTICATED`.
-  - **O cabeçalho continua sem prova de origem:** quem alcança o backend direto ainda entra como qualquer pessoa. O proxy do painel precisa **remover** esse cabeçalho, e a chave entre bot e backend é pré-requisito para expor o backend.
+  - **O cabeçalho continua sem prova de origem:** quem alcança o backend direto ainda entra como qualquer pessoa. O proxy do painel **remove** esse cabeçalho, e a chave entre bot e backend é pré-requisito para expor o backend.
 - **Telefone (decisão de out/2026):**
   - **Obrigatório** e pedido no primeiro contato, explicando que serve para entrar no painel sem senha.
   - Capturado pelo botão nativo do Telegram (`request_contact`); o bot só aceita se `contact.user_id` for de quem enviou (impede compartilhar o contato de outra pessoa).
@@ -219,12 +253,20 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Pedidos e tentativas são serializados travando a linha do usuário (`findByPhoneNumberForUpdate`). O `verify` usa `noRollbackFor = ApiException.class`, senão o rollback desfaria a contagem de tentativas. O envio ao Telegram acontece fora da transação e sem nova tentativa.
   - O token do bot vai na URL da Bot API: exceções do `RestClient` **nunca** são logadas com a mensagem nem encadeadas como causa.
   - Telefone só muda pelo bot (`PUT /api/me/phone` exige o cabeçalho), porque o número precisa vir do contato confirmado pelo Telegram.
+- **Painel (dez/2026):**
+  - **Mesmo endereço para site e API:** o proxy repassa só `/api/`, então não há CORS e o cookie `SameSite=Strict` funciona. Vite no desenvolvimento, nginx em produção.
+  - **O proxy remove `X-Telegram-User-Id` nos dois ambientes.** Conferido por `panel/test/proxy.test.ts` (Vite) e pelo job `docker` (nginx). Nunca afrouxar.
+  - nginx com `Content-Security-Policy` sem `unsafe-inline`: nada de `<script>` ou `<style>` embutido no HTML, nem recurso de outro domínio. `style={{ }}` do React funciona.
+  - `proxy_pass` com variável + `resolver 127.0.0.11`: o painel sobe sem o backend no ar e acha o novo IP quando o container do backend é recriado.
+  - Só 401 leva ao login; falha de rede ou 5xx mostra erro com "Tentar de novo". Se o logout falhar, a pessoa continua dentro e é avisada (o cookie não pode ser apagado pelo JavaScript).
+  - Trocar de mês cancela o pedido anterior e mantém os dados antigos esmaecidos até a resposta; se falhar, eles saem da tela.
+  - Porta **8081** no Compose (a 3000 costuma estar ocupada por outros projetos).
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
 
 ## Decisões de estrutura
 - `LICENSE` e `README.md` (visão geral) na raiz; cada subprojeto tem seu `README.md`.
 - `.gitignore` da raiz é próprio do monorepo; o backend tem também o seu (`backend/.gitignore`).
-- Variáveis de ambiente: `bot/.env` (`BOT_TOKEN`, `BACKEND_URL`) e `backend/.env` (`GEMINI_API_KEY`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `BOT_TOKEN` igual ao do bot e, opcional, `PANEL_COOKIE_SECURE`), com templates `.env.example`.
+- Variáveis de ambiente: `bot/.env` (`BOT_TOKEN`, `BACKEND_URL`) e `backend/.env` (`GEMINI_API_KEY`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `BOT_TOKEN` igual ao do bot e, opcional, `PANEL_COOKIE_SECURE`), com templates `.env.example`. O painel não tem `.env`: só `BACKEND_URL`, opcional, no ambiente do Vite ou do nginx.
 - **`DB_URL` no formato JDBC, sem credenciais:** `jdbc:postgresql://<host-do-session-pooler>:5432/postgres?sslmode=require`; usuário e senha só em `DB_USERNAME`/`DB_PASSWORD`.
 - O Spring lê `backend/.env` via `spring.config.import=optional:file:.env[.properties]` (rodar a partir de `backend/`). No Docker, o Compose injeta as variáveis com **`env_file` em `format: raw`** (sem interpolar `$`).
 - Testes usam o profile `test` (`src/test/resources/application-test.properties`), com agendador desligado.
@@ -241,6 +283,8 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - Sem SDK do Gemini e sem lib de `.env`: `RestClient` + Jackson + `spring.config.import`.
 - **Bot sem lib de teste:** `node:test` + `node:assert/strict` do próprio Node; os testes são compilados pelo `tsc` (`tsconfig.test.json` → `build-test/`), sem depender do `ts-node`.
 
+- **Painel:** `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript` (5.9, a mesma linha do bot), `vitest`, `jsdom` e Testing Library. Gráficos em HTML/CSS, sem biblioteca. Imagem final `nginxinc/nginx-unprivileged` (não roda como root).
+
 ## Padrões de código
 - **Sem comentários no código**, em nenhum arquivo (inclusive testes e configs). Pendências ficam no `MEMORY.md`, não em `TODO` no código.
 - **Commits e PRs só no nome do usuário:** nunca adicionar `Co-Authored-By` nem "Generated with Claude Code".
@@ -249,6 +293,12 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Todo texto mostrado ao usuário fica em `messages.ts`; handlers não montam mensagens soltas.
   - Erros da API sempre passam por `responderErro()` (decide pela `code`, nunca pelo texto).
   - Valores com `Intl.NumberFormat("pt-BR", BRL)`, datas como `dd/mm/aaaa`, mês da fatura por extenso.
+- **Painel:**
+  - Código em inglês, textos da tela e descrições de teste em português. Um componente por arquivo, com subcomponentes pequenos no mesmo arquivo.
+  - Erro mostrado é o `message` do backend; decisão de tela só por `code` ou `status`.
+  - Datas `yyyy-MM-dd` nunca passam por `new Date()` local (voltariam um dia no fuso do Brasil). Os testes rodam em `America/Sao_Paulo` para pegar isso.
+  - Cores só por variável CSS, com valor para os dois temas; verde para dados, âmbar e vermelho só para situação do orçamento, sempre com ícone e texto.
+  - Nomes acessíveis (`role`, `aria-label`, rótulos) fazem parte do contrato: os testes acham os elementos por eles.
 - **Backend:**
   - DTOs são **Java records**, com `static from(entidade)` nos de resposta.
   - Controllers finos: `@Valid` no corpo, `@CurrentUser User` para o usuário, delegam ao service.
@@ -262,6 +312,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest`, `PlatformSecurityTest`, `LoginCodeRequestTest`, `LoginVerificationTest` e `PanelSessionTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
   - **Funcionalidade nova começa pelos testes** (pedido do usuário, nov/2026): especificação → testes → revisão independente dos testes (agente que só vê a especificação e os testes) → rodar contra um esqueleto só com tipos e ver falhar → código → plantar bugs para conferir que os testes pegam.
   - Bot: `test/*.test.ts` com descrições em português; `TelegramFalso` captura as chamadas à Bot API, `BackendFalso` é um servidor HTTP local, `interceptarDownloads` simula o download de fotos e `capturarErros` silencia e lê o `console.error`.
+  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas.
 - **CI:** o profile `test` define `BOT_TOKEN` e `GEMINI_API_KEY`, então configuração que falta em produção só aparece no job `docker`, que sobe a imagem de verdade. Testes nunca podem depender de segredos ou serviços externos reais (Gemini, Supabase, Telegram) — senão quebram no GitHub Actions. Um PR só vai para merge com o CI verde.
 
 ## Problemas e soluções
@@ -285,13 +336,14 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 - **Gemini omitia campos opcionais do schema** (o limite do cartão sumia de vez em quando): todos os campos do schema de texto viraram `required` com `nullable`.
 - **Prompt com faixa de valores ("de 1 a 31") fazia a IA devolver `null` para dia inválido**, e o bot respondia "faltou o dia": a IA devolve o número como escrito e o backend valida.
 - **Supabase gratuito pausa o projeto após cerca de uma semana sem uso:** o backend falha com `(ENOTFOUND) tenant/user postgres.<ref> not found`; parar os containers e reativar no painel do Supabase (Restore project).
+- **Cookies de `localhost` valem para todas as portas:** o navegador manda ao Penny os cookies de outros projetos locais, e vice-versa. Ao depurar, nunca listar `document.cookie`; conferir só o nome esperado.
 - **Cota gratuita do Gemini Flash-Lite: 15 requisições por minuto:** testes manuais em sequência esbarram nela (429), e a nova tentativa automática ajuda só em parte.
 
 ---
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Painel (próximo passo):** criar `panel/` com React + Vite + TypeScript, tela de login (rotas `/api/auth/*`) e dashboard do mês; o proxy precisa remover o cabeçalho `X-Telegram-User-Id`. Depois: gastos e categorias; por fim, cartões, faturas, parcelamentos, rendas, recorrentes e metas.
+- **Painel (próximo passo):** gastos (listar, filtrar, editar, excluir) e categorias. Depois: cartões, faturas, parcelamentos, rendas, recorrentes e metas.
 - **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
 - **Backend:** chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit, inclusive por IP no login), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.

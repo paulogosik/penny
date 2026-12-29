@@ -66,6 +66,31 @@ jobs:
       - name: Testar
         run: npm test
 
+  panel:
+    name: panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: panel
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Testar
+        run: npm test
+
   docker:
     name: docker
     runs-on: ubuntu-latest
@@ -78,6 +103,9 @@ jobs:
 
       - name: Imagem do bot
         run: docker build --tag penny-bot:ci bot
+
+      - name: Imagem do painel
+        run: docker build --tag penny-panel:ci panel
 
       - name: Subir a imagem do backend com um banco vazio
         run: |
@@ -96,6 +124,22 @@ jobs:
           test "$(status --json '{"phoneNumber":"+5511900000000"}' http://127.0.0.1:18080/api/auth/code)" = 404
           test "$(status --json '{"phoneNumber":"+5511900000000","code":"123456"}' http://127.0.0.1:18080/api/auth/verify)" = 401
 
-      - name: Logs do backend
+      - name: Conferir o proxy do painel
+        run: |
+          status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+          docker run --detach --name penny-ci-panel --network penny-ci --publish 127.0.0.1:18081:8080 \
+            --env BACKEND_URL=http://penny-ci-backend:8080 penny-panel:ci
+          timeout 30 sh -c 'until curl --silent --fail --output /dev/null http://127.0.0.1:18081/; do sleep 1; done'
+          test "$(status --header 'X-Telegram-User-Id: 555' http://127.0.0.1:18080/api/me)" = 404
+          test "$(status --header 'X-Telegram-User-Id: 555' http://127.0.0.1:18081/api/me)" = 401
+          test "$(status --header 'x-telegram-user-id: 555' http://127.0.0.1:18081/api/me)" = 401
+          test "$(status --json '{"phoneNumber":"+5511900000000"}' http://127.0.0.1:18081/api/auth/code)" = 404
+          test "$(status http://127.0.0.1:18081/assets/nada.js)" = 404
+          curl --silent http://127.0.0.1:18081/actuator/health | grep --quiet '<div id="root">'
+          curl --silent --head http://127.0.0.1:18081/ | grep --ignore-case '^content-security-policy:' | grep --quiet --invert-match unsafe-inline
+
+      - name: Logs do backend e do painel
         if: failure()
-        run: docker logs penny-ci-backend
+        run: |
+          docker logs penny-ci-backend
+          docker logs penny-ci-panel
