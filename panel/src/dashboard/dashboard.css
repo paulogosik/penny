@@ -158,6 +158,7 @@
 
 .pace-cursor {
   position: absolute;
+  left: calc(var(--at) * 1%);
   top: 0;
   bottom: 0;
   width: 2px;
@@ -168,6 +169,7 @@
 
 .pace-tip {
   position: absolute;
+  left: calc(var(--at) * 1%);
   z-index: 2;
   top: 4px;
   display: grid;
@@ -342,7 +344,7 @@
 
 .spending tr {
   animation: row-in 520ms var(--glide) backwards;
-  animation-delay: calc(var(--order) * 55ms + 160ms);
+  animation-delay: min(calc(var(--order) * 45ms + 120ms), 480ms);
 }
 
 .spending th,
@@ -399,7 +401,7 @@
   background: var(--blue);
   transform-origin: 0 50%;
   animation: bar-in 900ms var(--glide) backwards;
-  animation-delay: calc(var(--order) * 55ms + 260ms);
+  animation-delay: min(calc(var(--order) * 45ms + 220ms), 580ms);
 }
 
 .spending tr:first-child .bar {
@@ -499,7 +501,7 @@
   color: #fff;
   transition: transform 520ms var(--spring);
   animation: card-in 680ms var(--spring) backwards;
-  animation-delay: calc(var(--order) * 90ms + 200ms);
+  animation-delay: min(calc(var(--order) * 90ms + 160ms), 560ms);
 }
 
 .wallet li:first-child {
@@ -549,6 +551,9 @@
 }
 
 .wallet-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--display);
   font-size: 1.3125rem;
   font-weight: 700;
@@ -559,7 +564,6 @@
   grid-row: 2;
   grid-column: 1 / -1;
   font-size: 0.875rem;
-  opacity: 0.86;
 }
 
 .wallet-total {
@@ -764,6 +768,13 @@
 
   .pace-legend {
     margin-left: 0;
+  }
+
+  .pace-tip,
+  .pace-tip[data-side="left"] {
+    top: -18px;
+    margin: 0;
+    transform: translateX(calc(var(--at) * -1%));
   }
 
   .visor-bottom {

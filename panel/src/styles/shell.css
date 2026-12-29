@@ -39,8 +39,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow: hidden;
+  overflow-y: auto;
   padding: 20px 12px 12px;
+  scrollbar-width: none;
   border-radius: 32px;
   background: var(--blue);
   color: #fff;
@@ -126,7 +127,7 @@
 }
 
 .leave:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.22);
 }
 
 .page {
@@ -197,6 +198,28 @@
   opacity: 0.4;
 }
 
+@media (max-height: 680px) and (min-width: 961px) {
+  .side {
+    padding: 10px 0;
+  }
+
+  .brand .penny {
+    zoom: 0.72;
+  }
+
+  .brand > span {
+    padding-bottom: 10px;
+  }
+
+  .pedestal {
+    padding-top: 12px;
+  }
+
+  .menu a {
+    min-height: 38px;
+  }
+}
+
 @media (max-width: 374px) {
   .month {
     flex-wrap: nowrap;
@@ -239,6 +262,7 @@
 
 .toast:focus {
   outline: none;
+  animation: toast-in 620ms var(--spring);
 }
 
 .toast::before {
@@ -363,12 +387,10 @@
   }
 
   .menu-more {
-    order: 1;
     align-items: center;
   }
 
   .menu .extra {
-    order: 2;
     grid-column: span 5;
   }
 

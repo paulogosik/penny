@@ -5,7 +5,7 @@ export type Mood = "happy" | "worried" | "sleepy" | "thinking";
 type Situation = Pick<Dashboard, "totalExpenses" | "totalIncome" | "balance" | "byCategory">;
 
 const isEmpty = ({ totalExpenses, totalIncome }: Situation) => totalExpenses === 0 && totalIncome === 0;
-const isOverspent = ({ totalIncome, balance }: Situation) => totalIncome > 0 && balance < 0;
+export const isOverspent = ({ totalIncome, balance }: Situation) => totalIncome > 0 && balance < 0;
 const excess = ({ total, monthlyBudget }: CategorySpending) => (monthlyBudget === null ? 0 : total - monthlyBudget);
 
 function overBudget({ byCategory }: Situation): CategorySpending[] {

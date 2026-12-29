@@ -80,7 +80,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Backend:** `/api/dashboard` ganhou `daily`, `previousDaily` e `history`, com 4 testes em `DashboardChartsTest`.
 - **nginx:** `font-src 'self'` na CSP e gzip nos arquivos de `/assets/` (o JavaScript cai de 460 KB para 151 KB).
 - **Erros achados pelos testes e pelo olho:** tela em branco com `motion/react-m`; o mês da fatura vem como data completa e a parcela do mês atual não contava; arrastar uma moeda com força atirava as outras para fora do cofre; Penny piscando na tela de erro; fonte embutida que a CSP bloquearia; arrastar uma moeda no instante em que ela aparecia contava como clique (apareceu como falha intermitente e ganhou teste determinístico).
-- **Provas:** painel com 653 testes (41 novos), backend com 172. 18 erros plantados: 16 pegos de primeira; os outros 2 eram proteções da física das moedas que se cobriam, uma saiu e a outra passou a ser pega.
+- **Revisão independente** (agente que não escreveu o código, medindo no Chrome): 12 pontos, todos tratados. Os principais: botão do login ilegível com o mouse em cima, animação do cofre que podia rodar sem fim, "Sair" fora de alcance em janela baixa, Penny dizendo "tudo sob controle" junto de "gastou mais do que recebeu", gráfico inacessível por toque e leitor de tela, e testes que não olhavam os valores.
+- **Provas:** painel com 665 testes (53 novos), backend com 172. 32 erros plantados: os testes deixaram passar 3 (dois da física, uma proteção redundante que saiu, e o dia da virada no mês passado, que ganhou verificação); hoje todos são pegos.
 - **Extremos no navegador:** conta vazia, R$ 9.999.999.999,99, nomes sem espaço, 24 categorias, 9 cartões, 99 parcelas e um gasto fixo em cada dia do mês, de 320 a 1360 px. O número grande encolhe para caber, e acima de 24 parcelas as moedas viram uma barra.
 
 ### PR #13 — Restante do painel (`feat/panel-remaining`) — mergeado em 29/12/2026 20:38 UTC

@@ -40,6 +40,7 @@ export function CoinJar({ categories, linkTo }: Props) {
   const signature = categories.map(({ categoryId, total }) => `${categoryId}:${total}`).join();
 
   useLayoutEffect(() => {
+    grab.current = null;
     coins.current = dropCoins(
       categories.map(({ categoryId }) => categoryId),
       radii,
@@ -84,6 +85,9 @@ export function CoinJar({ categories, linkTo }: Props) {
   }
 
   function take(event: PointerEvent<HTMLElement>, id: string) {
+    if (event.button !== 0) {
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     grab.current = { id, startX: event.clientX, startY: event.clientY, moved: false, trail: [] };
   }
@@ -168,7 +172,7 @@ export function CoinJar({ categories, linkTo }: Props) {
 }
 
 const wholeMoney = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-const shortMoney = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 0 });
+const shortMoney = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
 
 function compact(value: number): string {
   return `R$ ${(value < 100_000 ? wholeMoney : shortMoney).format(value)}`;

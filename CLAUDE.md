@@ -55,7 +55,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Categorias (`/categorias`):** de gasto (com orçamento) e de renda.
 - **Identidade visual (dez/2026):** branco azulado, azul e laranja vivo, tirados da logo do robô. O Penny é um personagem vivo: olhos seguem o mouse, pisca, muda de humor e engole uma moeda quando algo é salvo. Ver "Identidade visual do painel" em Decisões.
 - Ainda não há: cor das categorias (guardada, sem tela), restaurar item removido (a API não tem) e editar compra pela fatura.
-- **653 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
+- **665 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
 
 ### Infra
 - **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`, `panel/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080` e o painel só em `127.0.0.1:8081`.
@@ -283,8 +283,8 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - **Só tema claro:** o escuro automático saiu para a identidade aparecer sempre. Se voltar, precisa de desenho próprio.
   - **Laranja marca uma coisa por vez:** a ação principal, a maior categoria ou o "saiu". Não usar como enfeite.
   - **Mascote em camadas** (`public/penny-corpo.webp` sem moeda e sem rosto, `penny-moeda.webp`): rosto em SVG por cima. A logo original está fora do repositório, em `Downloads/new_penny.jpeg` do usuário.
-  - **Nada depende de animação para aparecer:** entradas de página e de lista são CSS; o `motion` fica para o que precisa dele. Com "reduzir movimento", tudo aparece parado e completo.
-  - **Todo gráfico tem o dado em texto:** o cofre de moedas é `aria-hidden` porque a tabela ao lado traz os valores; o gráfico de ritmo tem descrição e anda com as setas.
+  - **Nada depende de animação para aparecer:** entradas de página e de lista são CSS; o `motion` fica para o que precisa dele. Com "reduzir movimento", tudo aparece parado e completo; espera entre itens de lista tem teto (`min(…)`), senão listas longas ficam invisíveis por segundos.
+  - **Todo gráfico tem o dado em texto:** o cofre de moedas é `aria-hidden` porque a tabela ao lado traz os valores; o gráfico de ritmo é um `slider` que anda com as setas e diz o valor de cada dia.
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
 
 ## Decisões de estrutura
@@ -341,7 +341,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest`, `PlatformSecurityTest`, `LoginCodeRequestTest`, `LoginVerificationTest` e `PanelSessionTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
   - **Funcionalidade nova começa pelos testes** (pedido do usuário, nov/2026): especificação → testes → revisão independente dos testes (agente que só vê a especificação e os testes) → rodar contra um esqueleto só com tipos e ver falhar → código → plantar bugs para conferir que os testes pegam.
   - Bot: `test/*.test.ts` com descrições em português; `TelegramFalso` captura as chamadas à Bot API, `BackendFalso` é um servidor HTTP local, `interceptarDownloads` simula o download de fotos e `capturarErros` silencia e lê o `console.error`.
-  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas, `eco()` devolve o que foi enviado e `arquivaveis()` só devolve os removidos quando a chamada pede. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
+  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas, `eco()` devolve o que foi enviado e `arquivaveis()` só devolve os removidos quando a chamada pede. Os testes rodam como "reduzir movimento"; só `cofre-animado.test.tsx` liga a animação, com `requestAnimationFrame` falso. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
 - **CI:** o profile `test` define `BOT_TOKEN` e `GEMINI_API_KEY`, então configuração que falta em produção só aparece no job `docker`, que sobe a imagem de verdade. Testes nunca podem depender de segredos ou serviços externos reais (Gemini, Supabase, Telegram) — senão quebram no GitHub Actions. Um PR só vai para merge com o CI verde.
 
 ## Problemas e soluções

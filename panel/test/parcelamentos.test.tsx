@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { BackendFalso, json } from "./support/backend";
 import { parcelamento, usuario } from "./support/dados";
-import { abrirDialogo, abrirPainel, itemDe, pessoa } from "./support/tela";
+import { abrirDialogo, abrirPainel, fixarHoje, itemDe, pessoa } from "./support/tela";
 
 let backend: BackendFalso;
 
@@ -63,4 +63,13 @@ test("sem compras parceladas, ensina a criar", async () => {
 
   expect(await screen.findByText("Nenhuma compra parcelada.")).toBeVisible();
   expect(await screen.findByRole("region", { name: "Lista de parcelamentos" })).toHaveTextContent(/Gastos/);
+});
+
+test("as moedas e a frase mostram quantas parcelas já entraram em fatura", async () => {
+  fixarHoje("2027-03-10T12:00:00Z");
+  abrirPainel("/parcelamentos");
+
+  const item = await itemDe("Parcelamentos", "Fone");
+  expect(item).toHaveTextContent("2 de 3 já entraram em fatura");
+  expect([...item.querySelectorAll("[data-billed]")].map((moeda) => moeda.getAttribute("data-billed"))).toEqual(["true", "true", "false"]);
 });

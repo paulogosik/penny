@@ -4,7 +4,7 @@ import type { Dashboard } from "../api/types";
 import { RollingMoney } from "../components/RollingMoney";
 import { addMonths, formatMoney, formatMonth } from "../lib/format";
 import { currentDay } from "../lib/month";
-import { type Mood, moodOf, remarkOf } from "../lib/mood";
+import { isOverspent, type Mood, moodOf, remarkOf } from "../lib/mood";
 import { describePace, paceOf } from "../lib/pace";
 import { Face } from "../penny/Face";
 import { useGaze } from "../penny/useGaze";
@@ -36,7 +36,7 @@ export function Visor({ data }: { data: Dashboard }) {
       <div className="visor-bottom">
         <Total label="Renda" value={data.totalIncome} />
         <Total label="Saldo" value={data.balance}>
-          {data.balance < 0 && <p className="total-note">Você gastou mais do que recebeu</p>}
+          {data.balance < 0 && <p className="total-note">{isOverspent(data) ? "Você gastou mais do que recebeu" : "Nenhuma renda registrada"}</p>}
         </Total>
         <p className="pace-legend" aria-hidden="true">
           <span className="now">{formatMonth(data.month).split(" ")[0]}</span>

@@ -81,9 +81,13 @@
 
 .login-block .button {
   min-height: 56px;
-  background: rgb(255 255 255 / 0.18);
+  background: var(--blue-deep);
   color: #fff;
   font-size: 1.0625rem;
+}
+
+.login-block .button:not(.primary):hover:not(:disabled) {
+  background: #16369a;
 }
 
 .login-block .button.primary {

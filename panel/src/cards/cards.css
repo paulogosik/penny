@@ -10,7 +10,7 @@
   max-width: 400px;
   color: #fff;
   animation: plastic-in 760ms var(--spring) backwards;
-  animation-delay: calc(var(--order) * 90ms);
+  animation-delay: min(calc(var(--order) * 90ms), 540ms);
 }
 
 .plastics li:nth-child(3n + 2) {

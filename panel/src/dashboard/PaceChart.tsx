@@ -38,21 +38,32 @@ export function PaceChart({ month, pace }: Props) {
   }
 
   function walk(event: KeyboardEvent) {
-    const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (move) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const target = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 1, End: days }[event.key];
+    if (target !== undefined) {
       event.preventDefault();
-      setInspected(Math.min(days, Math.max(1, shown + move)));
+      setInspected(Math.min(days, Math.max(1, target)));
     }
   }
+
+  const spentUntil = formatMoney(current[shown - 1] ?? 0);
+  const spentBefore = `${formatMoney(previous[Math.min(shown, previous.length) - 1] ?? 0)} em ${previousName}`;
 
   return (
     <div
       className="pace-chart"
-      role="img"
+      role="slider"
       tabIndex={0}
       aria-label={`Gasto acumulado por dia. ${paceSentence(month, pace)}.`}
+      aria-valuemin={1}
+      aria-valuemax={days}
+      aria-valuenow={shown}
+      aria-valuetext={`Até o dia ${shown}, ${spentUntil}. ${spentBefore}`}
+      onPointerDown={inspect}
       onPointerMove={inspect}
-      onPointerLeave={() => setInspected(null)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && setInspected(null)}
       onKeyDown={walk}
       onBlur={() => setInspected(null)}
     >
@@ -87,13 +98,11 @@ export function PaceChart({ month, pace }: Props) {
       )}
       {inspected !== null && (
         <>
-          <span className="pace-cursor" style={{ left: `${(x(inspected - 1) / WIDTH) * 100}%` }} />
-          <div className="pace-tip" data-side={inspected > days / 2 ? "left" : "right"} style={{ left: `${(x(inspected - 1) / WIDTH) * 100}%` }}>
-            <span>Até o dia {inspected}</span>
-            <strong>{formatMoney(current[inspected - 1] ?? 0)}</strong>
-            <span>
-              {formatMoney(previous[Math.min(inspected, previous.length) - 1] ?? 0)} em {previousName}
-            </span>
+          <span className="pace-cursor" style={{ "--at": (x(shown - 1) / WIDTH) * 100 }} />
+          <div className="pace-tip" data-side={shown > days / 2 ? "left" : "right"} style={{ "--at": (x(shown - 1) / WIDTH) * 100 }}>
+            <span>Até o dia {shown}</span>
+            <strong>{spentUntil}</strong>
+            <span>{spentBefore}</span>
           </div>
         </>
       )}

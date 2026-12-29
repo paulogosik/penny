@@ -1,20 +1,23 @@
-import { ChartPie, CreditCard, Ellipsis, Layers, PiggyBank, ReceiptText, Repeat, Tags, Wallet } from "lucide-react";
+import { ChartPie, CreditCard, Ellipsis, Layers, type LucideIcon, PiggyBank, ReceiptText, Repeat, Tags, Wallet } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { api, errorMessage, isUnauthorized } from "../api/client";
 import { Penny } from "../penny/Penny";
 import { useSession } from "../session";
 
-const PAGES = [
+const MAIN_PAGES = [
   { to: "/", label: "Resumo", Icon: ChartPie },
   { to: "/gastos", label: "Gastos", Icon: ReceiptText },
-  { to: "/rendas", label: "Rendas", Icon: Wallet, extra: true },
+  { to: "/rendas", label: "Rendas", Icon: Wallet },
   { to: "/cartoes", label: "Cartões", Icon: CreditCard },
-  { to: "/parcelamentos", label: "Parcelamentos", Icon: Layers, extra: true },
-  { to: "/recorrentes", label: "Recorrentes", Icon: Repeat, extra: true },
+];
+
+const EXTRA_PAGES = [
+  { to: "/parcelamentos", label: "Parcelamentos", Icon: Layers },
+  { to: "/recorrentes", label: "Recorrentes", Icon: Repeat },
   { to: "/metas", label: "Metas", Icon: PiggyBank },
-  { to: "/categorias", label: "Categorias", Icon: Tags, extra: true },
+  { to: "/categorias", label: "Categorias", Icon: Tags },
 ];
 
 export function AppShell({ onLogout }: { onLogout: () => void }) {
@@ -24,7 +27,18 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<{ message: string; place: string } | null>(null);
 
-  useEffect(() => setOpen(false), [location.pathname]);
+  const more = useRef<HTMLButtonElement>(null);
+
+  function closeMenu() {
+    setOpen(false);
+    more.current?.focus();
+  }
+
+  useEffect(() => {
+    if (open) {
+      closeMenu();
+    }
+  }, [location.pathname]);
 
   async function logout() {
     setLeaving(true);
@@ -50,28 +64,22 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
           <span>Penny</span>
         </Link>
         <div className="pedestal">
-          <nav className="menu" aria-label="Principal" data-open={open}>
-            {PAGES.map(({ to, label, Icon, extra }) => (
-              <NavLink key={to} to={to} className={extra ? "extra" : ""}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <motion.span
-                        className="menu-pill"
-                        layoutId="menu-pill"
-                        transition={{ type: "spring", stiffness: 480, damping: 34 }}
-                      />
-                    )}
-                    <Icon size={20} strokeWidth={2.3} aria-hidden="true" />
-                    <span>{label}</span>
-                  </>
-                )}
-              </NavLink>
+          <nav
+            className="menu"
+            aria-label="Principal"
+            data-open={open}
+            onKeyDown={(event) => event.key === "Escape" && open && closeMenu()}
+          >
+            {MAIN_PAGES.map((page) => (
+              <MenuLink key={page.to} {...page} />
             ))}
-            <button type="button" className="menu-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button type="button" className="menu-more" aria-expanded={open} ref={more} onClick={() => setOpen(!open)}>
               <Ellipsis size={20} strokeWidth={2.3} aria-hidden="true" />
               Mais
             </button>
+            {EXTRA_PAGES.map((page) => (
+              <MenuLink key={page.to} {...page} extra />
+            ))}
           </nav>
           <div className="account">
             {user.name && <span className="person">{user.name}</span>}
@@ -92,5 +100,28 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
         </div>
       </main>
     </div>
+  );
+}
+
+interface MenuLinkProps {
+  to: string;
+  label: string;
+  Icon: LucideIcon;
+  extra?: boolean;
+}
+
+function MenuLink({ to, label, Icon, extra = false }: MenuLinkProps) {
+  return (
+    <NavLink to={to} className={extra ? "extra" : ""}>
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <motion.span className="menu-pill" layoutId="menu-pill" transition={{ type: "spring", stiffness: 480, damping: 34 }} />
+          )}
+          <Icon size={20} strokeWidth={2.3} aria-hidden="true" />
+          <span>{label}</span>
+        </>
+      )}
+    </NavLink>
   );
 }

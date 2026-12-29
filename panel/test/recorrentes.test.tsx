@@ -282,3 +282,14 @@ describe.each([
     expect(backend.chamadas.filter((c) => c.metodo !== "GET")).toHaveLength(0);
   });
 });
+
+test("a faixa do mês acende só os dias dos itens ativos", async () => {
+  backend.quando(GASTOS, json(200, [gastoFixo("Aluguel", { dayOfMonth: 5 }), gastoFixo("Internet", { dayOfMonth: 17 }), gastoFixo("Streaming", { dayOfMonth: 20, active: false })]));
+  abrirPainel("/recorrentes");
+
+  await itemDe("Gastos fixos", "Aluguel");
+  const lista = screen.getByRole("region", { name: "Lista de gastos fixos" });
+  const dias = [...lista.querySelectorAll("[data-day]")];
+  expect(dias).toHaveLength(31);
+  expect(dias.filter((dia) => dia.getAttribute("data-on") === "true").map((dia) => dia.getAttribute("data-day"))).toEqual(["5", "17"]);
+});

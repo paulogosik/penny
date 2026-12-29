@@ -1,7 +1,6 @@
 :root {
   color-scheme: light;
   --paper: #e9effb;
-  --paper-deep: #dbe5f8;
   --surface: #ffffff;
   --ink: #0d1738;
   --ink-soft: #52608a;
@@ -10,7 +9,6 @@
   --blue: #2b5cf0;
   --blue-deep: #1c42b8;
   --blue-wash: #e3ebff;
-  --sky: #a9ccff;
   --visor: #0f1836;
   --visor-high: #1b2851;
   --glow: #e2f6ff;
@@ -360,7 +358,46 @@ h2 {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+
+  .toast {
+    animation-delay: 0ms, 6s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .visor,
+  .tank,
+  .bar,
+  .coin,
+  .coin-badge,
+  .plastic,
+  .wallet a,
+  .history-bars span,
+  .history-legend span::before,
+  .coin-strip,
+  .day-strip,
+  .menu-pill,
+  .menu a[aria-current="page"] {
+    forced-color-adjust: none;
+  }
+
+  .button,
+  .dialog,
+  .toast:not(:empty) {
+    border: 1px solid;
+  }
+
+  .check input {
+    appearance: auto;
+    width: 20px;
+    height: 20px;
+  }
+
+  .check input::after {
+    content: none;
   }
 }
