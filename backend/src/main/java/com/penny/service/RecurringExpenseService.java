@@ -64,8 +64,8 @@ public class RecurringExpenseService {
         if (request.endsOn() != null && request.endsOn().isBefore(request.startsOn())) {
             throw new BusinessRuleException("INVALID_PERIOD", "A data de fim não pode ser anterior à de início.");
         }
-        rule.setCategory(lookup.activeExpenseCategory(user, request.categoryId()));
-        rule.setCreditCard(lookup.optionalActiveCreditCard(user, request.creditCardId()));
+        rule.setCategory(lookup.keptOrActiveExpenseCategory(user, rule.getCategory(), request.categoryId()));
+        rule.setCreditCard(lookup.keptOrActiveCreditCard(user, rule.getCreditCard(), request.creditCardId()));
         rule.setDescription(request.description().strip());
         rule.setAmount(request.amount());
         rule.setDayOfMonth(request.dayOfMonth());

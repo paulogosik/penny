@@ -226,14 +226,9 @@ public class ExpenseService {
     }
 
     private void apply(User user, Expense expense, ExpenseRequest request) {
-        ExpenseCategory currentCategory = expense.getCategory();
-        if (currentCategory == null || !currentCategory.getId().equals(request.categoryId())) {
-            expense.setCategory(lookup.activeExpenseCategory(user, request.categoryId()));
-        }
-        CreditCard currentCard = expense.getCreditCard();
-        boolean sameCard = Objects.equals(currentCard == null ? null : currentCard.getId(), request.creditCardId());
-        CreditCard card = sameCard ? currentCard : lookup.optionalActiveCreditCard(user, request.creditCardId());
-        if (!sameCard || !request.occurredOn().equals(expense.getOccurredOn())) {
+        expense.setCategory(lookup.keptOrActiveExpenseCategory(user, expense.getCategory(), request.categoryId()));
+        CreditCard card = lookup.keptOrActiveCreditCard(user, expense.getCreditCard(), request.creditCardId());
+        if (card != expense.getCreditCard() || !request.occurredOn().equals(expense.getOccurredOn())) {
             expense.chargeTo(card, card == null ? null : CreditCardBilling.billingMonth(card, request.occurredOn()));
         }
         expense.setAmount(request.amount());

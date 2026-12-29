@@ -65,7 +65,7 @@ public class IncomeService {
     }
 
     private void apply(User user, Income income, IncomeRequest request) {
-        income.setCategory(lookup.activeIncomeCategory(user, request.categoryId()));
+        income.setCategory(lookup.keptOrActiveIncomeCategory(user, income.getCategory(), request.categoryId()));
         income.setAmount(request.amount());
         income.setDescription(request.description().strip());
         income.setReceivedOn(request.receivedOn());
