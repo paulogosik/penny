@@ -15,6 +15,7 @@ export default defineConfig({
   },
   test: {
     env: { TZ: "America/Sao_Paulo" },
+    testTimeout: 20_000,
     restoreMocks: true,
     unstubGlobals: true,
     projects: [

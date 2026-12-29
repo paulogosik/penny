@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router";
 import { api, errorMessage, isUnauthorized } from "./api/client";
 import type { User } from "./api/types";
+import { CategoriesPage } from "./categories/CategoriesPage";
+import { AppShell } from "./components/AppShell";
 import { Failure } from "./components/Failure";
 import { Loading } from "./components/Loading";
 import { DashboardPage } from "./dashboard/DashboardPage";
+import { ExpensesPage } from "./expenses/ExpensesPage";
 import { LoginPage } from "./login/LoginPage";
+import { SessionContext } from "./session";
 
 type Session =
   | { status: "checking" }
@@ -15,6 +20,15 @@ type Session =
 const CHECKING: Session = { status: "checking" };
 
 export function App() {
+  return (
+    <BrowserRouter>
+      <Panel />
+    </BrowserRouter>
+  );
+}
+
+function Panel() {
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session>(CHECKING);
   const checking = session.status === "checking";
 
@@ -38,6 +52,15 @@ export function App() {
     return () => controller.abort();
   }, [checking]);
 
+  function leave() {
+    navigate("/", { replace: true });
+    setSession({ status: "signedOut", notice: null });
+  }
+
+  function expire() {
+    setSession({ status: "signedOut", notice: "Sua sessão terminou. Entre de novo." });
+  }
+
   switch (session.status) {
     case "checking":
       return (
@@ -55,11 +78,16 @@ export function App() {
       return <LoginPage notice={session.notice} onLogin={(user) => setSession({ status: "signedIn", user })} />;
     case "signedIn":
       return (
-        <DashboardPage
-          user={session.user}
-          onLogout={() => setSession({ status: "signedOut", notice: null })}
-          onSessionExpired={() => setSession({ status: "signedOut", notice: "Sua sessão terminou. Entre de novo." })}
-        />
+        <SessionContext value={{ user: session.user, onExpired: expire }}>
+          <Routes>
+            <Route element={<AppShell onLogout={leave} />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="gastos" element={<ExpensesPage />} />
+              <Route path="categorias" element={<CategoriesPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </SessionContext>
       );
   }
 }
