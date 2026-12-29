@@ -1,21 +1,26 @@
 import type { Expense } from "../api/types";
+import { Details, EditAndDelete } from "../components/Items";
 import { formatDate, formatMoney, formatMonth } from "../lib/format";
 
 interface Props {
+  label: string;
   expenses: Expense[];
-  onEdit: (expense: Expense) => void;
-  onDelete: (expense: Expense) => void;
+  actions?: { onEdit: (expense: Expense) => void; onDelete: (expense: Expense) => void };
 }
 
-export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
+export function ExpenseTable({ label, expenses, actions }: Props) {
   return (
-    <table className="expenses" aria-label="Gastos">
+    <table className="expenses" aria-label={label}>
       <thead>
         <tr>
           <th scope="col">Gasto</th>
           <th scope="col">Data</th>
           <th scope="col">Valor</th>
-          <th scope="col">Ações</th>
+          {actions && (
+            <th scope="col" className="actions-heading">
+              Ações
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -23,24 +28,26 @@ export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
           <tr key={expense.id}>
             <th scope="row">
               {expense.description}
-              <span className="details">
-                {details(expense).map((detail) => (
-                  <span key={detail}>{detail}</span>
-                ))}
-              </span>
+              <Details
+                values={[
+                  expense.categoryName,
+                  actions && billOf(expense),
+                  expense.installment && `Parcela ${expense.installment.number} de ${expense.installment.count}`,
+                  expense.recurringExpenseId && "Gasto fixo",
+                ]}
+              />
             </th>
             <td className="date">{formatDate(expense.occurredOn)}</td>
             <td className="amount">{formatMoney(expense.amount)}</td>
-            <td className="actions">
-              {!expense.installment && (
-                <button type="button" className="link" aria-label={`Editar ${expense.description}`} onClick={() => onEdit(expense)}>
-                  Editar
-                </button>
-              )}
-              <button type="button" className="link" aria-label={`Excluir ${expense.description}`} onClick={() => onDelete(expense)}>
-                Excluir
-              </button>
-            </td>
+            {actions && (
+              <td className="actions">
+                <EditAndDelete
+                  name={expense.description}
+                  onEdit={expense.installment ? undefined : () => actions.onEdit(expense)}
+                  onDelete={() => actions.onDelete(expense)}
+                />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -48,11 +55,6 @@ export function ExpenseTable({ expenses, onEdit, onDelete }: Props) {
   );
 }
 
-function details({ categoryName, creditCardName, billingMonth, installment, recurringExpenseId }: Expense): string[] {
-  return [
-    categoryName,
-    creditCardName && billingMonth && `${creditCardName}, fatura de ${formatMonth(billingMonth)}`,
-    installment && `Parcela ${installment.number} de ${installment.count}`,
-    recurringExpenseId && "Gasto fixo",
-  ].filter((detail) => typeof detail === "string");
+function billOf({ creditCardName, billingMonth }: Expense): string | null {
+  return creditCardName && billingMonth && `${creditCardName}, fatura de ${formatMonth(billingMonth)}`;
 }

@@ -1,4 +1,20 @@
-import type { CategorySpending, CreditCard, CreditCardBill, Dashboard, Expense, ExpenseCategory, Page, User } from "../../src/api/types";
+import type {
+  CategorySpending,
+  CreditCard,
+  CreditCardBill,
+  Dashboard,
+  Expense,
+  ExpenseCategory,
+  Goal,
+  Income,
+  IncomeCategory,
+  InstallmentPlan,
+  Page,
+  RecurringExpense,
+  RecurringIncome,
+  Statement,
+  User,
+} from "../../src/api/types";
 
 export const usuario: User = {
   id: "0b1f6a52-3c1e-4c35-9a55-0d3b8a0c1a11",
@@ -82,4 +98,103 @@ export function gasto(description: string, extras: Partial<Expense> = {}): Expen
 
 export function pagina(content: Expense[], extras: Partial<Page<Expense>> = {}): Page<Expense> {
   return { content, page: 0, size: 20, totalElements: content.length, totalPages: content.length > 0 ? 1 : 0, ...extras };
+}
+
+export function categoriaDeRenda(name: string, extras: Partial<IncomeCategory> = {}): IncomeCategory {
+  return { id: `cr-${name}`, name, color: null, archived: false, ...extras };
+}
+
+export const categoriasDeRenda = [
+  categoriaDeRenda("Aluguel recebido", { archived: true }),
+  categoriaDeRenda("Freelance", { color: "#AA5522" }),
+  categoriaDeRenda("Salário"),
+];
+
+export function renda(description: string, extras: Partial<Income> = {}): Income {
+  return {
+    id: `renda-${description}`,
+    categoryId: "cr-Salário",
+    categoryName: "Salário",
+    amount: 5000,
+    description,
+    receivedOn: "2026-12-05",
+    source: "panel",
+    recurringIncomeId: null,
+    createdAt: "2026-12-05T12:00:00Z",
+    ...extras,
+  };
+}
+
+const semAcento = (texto: string) => texto.normalize("NFD").replace(/[^\w-]/g, "");
+
+export function rendaFixa(description: string, extras: Partial<RecurringIncome> = {}): RecurringIncome {
+  return {
+    id: `rf-${semAcento(description)}`,
+    categoryId: "cr-Salário",
+    categoryName: "Salário",
+    description,
+    amount: 5000,
+    dayOfMonth: 5,
+    startsOn: "2026-01-01",
+    endsOn: null,
+    active: true,
+    lastGeneratedMonth: null,
+    ...extras,
+  };
+}
+
+export function gastoFixo(description: string, extras: Partial<RecurringExpense> = {}): RecurringExpense {
+  return {
+    ...rendaFixa(description),
+    id: `gf-${semAcento(description)}`,
+    categoryId: "cat-Mercado",
+    categoryName: "Mercado",
+    amount: 1500,
+    creditCardId: null,
+    creditCardName: null,
+    ...extras,
+  };
+}
+
+export function meta(name: string, extras: Partial<Goal> = {}): Goal {
+  return { id: `meta-${name}`, name, targetAmount: 2000, savedAmount: 500, targetDate: null, achievedAt: null, progressPercent: 25, ...extras };
+}
+
+export function extrato(name: string, expenses: Expense[], extras: Partial<Statement> = {}): Statement {
+  return {
+    creditCardId: `card-${name}`,
+    name,
+    billingMonth: "2026-12-01",
+    dueDate: "2026-12-10",
+    total: expenses.reduce((soma, item) => soma + item.amount, 0),
+    expenses,
+    ...extras,
+  };
+}
+
+export function parcelamento(description: string, valores: number[], extras: Partial<InstallmentPlan> = {}): InstallmentPlan {
+  const total = Math.round(valores.reduce((soma, valor) => soma + valor, 0) * 100) / 100;
+  const id = `plano-${semAcento(description)}`;
+  return {
+    id,
+    description,
+    totalAmount: total,
+    installmentsCount: valores.length,
+    purchasedOn: "2026-12-15",
+    creditCardId: "card-Nubank",
+    creditCardName: "Nubank",
+    categoryId: "cat-Mercado",
+    categoryName: "Mercado",
+    installments: valores.map((amount, indice) =>
+      gasto(description, {
+        id: `${id}-${indice + 1}`,
+        amount,
+        creditCardId: "card-Nubank",
+        creditCardName: "Nubank",
+        billingMonth: `2027-${String(indice + 2).padStart(2, "0")}-01`,
+        installment: { planId: id, number: indice + 1, count: valores.length, totalAmount: total },
+      }),
+    ),
+    ...extras,
+  };
 }

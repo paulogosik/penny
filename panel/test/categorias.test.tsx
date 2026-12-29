@@ -13,7 +13,7 @@ let backend: BackendFalso;
 
 beforeEach(() => {
   backend = new BackendFalso().instalar();
-  backend.quando("GET /api/me", json(200, usuario)).quando(LISTA, json(200, [mercado, outros, pets]));
+  backend.quando("GET /api/me", json(200, usuario)).quando("GET /api/income-categories", json(200, [])).quando(LISTA, json(200, [mercado, outros, pets]));
 });
 
 afterEach(() => {
@@ -73,7 +73,7 @@ describe("lista", () => {
     abrirPainel("/categorias");
 
     await waitFor(() => expect(backend.para(LISTA)).toHaveLength(1));
-    expect(screen.getByText("Carregando…")).toBeVisible();
+    await waitFor(() => expect(screen.getAllByText("Carregando…")).toHaveLength(1));
     expect(screen.queryByRole("region", { name: "Lista de categorias" })).not.toBeInTheDocument();
   });
 

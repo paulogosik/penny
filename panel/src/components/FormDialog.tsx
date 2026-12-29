@@ -1,22 +1,16 @@
 import { type FormEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
-import { errorMessage, isUnauthorized } from "../api/client";
+import { errorMessage, gotNoAnswer, isUnauthorized } from "../api/client";
+import { FieldError } from "../lib/validate";
 import { useSession } from "../session";
 
-export class FieldError extends Error {
-  readonly field: string;
-
-  constructor(field: string, message: string) {
-    super(message);
-    this.name = "FieldError";
-    this.field = field;
-  }
-}
+const NOT_CONFIRMED = "Não consegui confirmar se foi salvo. Feche e confira a lista antes de tentar de novo.";
 
 interface Props {
   title: string;
   confirmLabel: string;
   busyLabel: string;
   danger?: boolean;
+  creating?: boolean;
   onConfirm: () => Promise<void>;
   onClose: (mayHaveChanged: boolean) => void;
   children: (invalidField: string | null) => ReactNode;
@@ -27,7 +21,7 @@ interface Problem {
   field: string | null;
 }
 
-export function FormDialog({ title, confirmLabel, busyLabel, danger = false, onConfirm, onClose, children }: Props) {
+export function FormDialog({ title, confirmLabel, busyLabel, danger = false, creating = false, onConfirm, onClose, children }: Props) {
   const { onExpired } = useSession();
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +53,7 @@ export function FormDialog({ title, confirmLabel, busyLabel, danger = false, onC
         form.querySelector<HTMLElement>(`[name="${error.field}"]`)?.focus();
         return;
       }
-      setProblem({ message: errorMessage(error), field: null });
+      setProblem({ message: creating && gotNoAnswer(error) ? NOT_CONFIRMED : errorMessage(error), field: null });
       setMayHaveChanged(true);
     }
   }

@@ -1,12 +1,26 @@
 import type {
   CreditCard,
+  CreditCardInput,
   Dashboard,
   Expense,
   ExpenseCategory,
   ExpenseCategoryInput,
   ExpenseInput,
   ExpenseQuery,
+  Goal,
+  GoalInput,
+  Income,
+  IncomeCategory,
+  IncomeCategoryInput,
+  IncomeInput,
+  InstallmentPlan,
+  InstallmentPlanInput,
   Page,
+  RecurringExpense,
+  RecurringExpenseInput,
+  RecurringIncome,
+  RecurringIncomeInput,
+  Statement,
   User,
 } from "./types";
 
@@ -33,6 +47,10 @@ interface Options {
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
+}
+
+export function gotNoAnswer(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
 }
 
 export function errorMessage(error: unknown): string {
@@ -92,6 +110,14 @@ async function request<T>(method: string, path: string, options: Options = {}): 
   return (response.status === 204 ? undefined : parse(text)) as T;
 }
 
+function crud<Item, Input>(path: string) {
+  return {
+    create: (input: Input) => request<Item>("POST", path, { body: input }),
+    update: (id: string, input: Input) => request<Item>("PUT", `${path}/${id}`, { body: input }),
+    remove: (id: string) => remove(`${path}/${id}`),
+  };
+}
+
 async function remove(path: string): Promise<void> {
   try {
     await request("DELETE", path);
@@ -122,16 +148,46 @@ export const api = {
   logout: () => request<void>("POST", "/api/auth/logout"),
   dashboard: (month: string | null, signal?: AbortSignal) =>
     request<Dashboard>("GET", month === null ? "/api/dashboard" : `/api/dashboard?month=${encodeURIComponent(month)}`, { signal }),
-  expenses: (query: ExpenseQuery, signal?: AbortSignal) => request<Page<Expense>>("GET", `/api/expenses?${expenseParams(query)}`, { signal }),
-  updateExpense: (id: string, input: ExpenseInput) => request<Expense>("PUT", `/api/expenses/${id}`, { body: input }),
-  deleteExpense: (id: string) => remove(`/api/expenses/${id}`),
-  deleteInstallmentPlan: (id: string) => remove(`/api/installment-plans/${id}`),
-  expenseCategories: (includeArchived: boolean, signal?: AbortSignal) =>
-    request<ExpenseCategory[]>("GET", `/api/expense-categories?includeArchived=${includeArchived}`, { signal }),
-  createExpenseCategory: (input: ExpenseCategoryInput) => request<ExpenseCategory>("POST", "/api/expense-categories", { body: input }),
-  updateExpenseCategory: (id: string, input: ExpenseCategoryInput) =>
-    request<ExpenseCategory>("PUT", `/api/expense-categories/${id}`, { body: input }),
-  deleteExpenseCategory: (id: string) => remove(`/api/expense-categories/${id}`),
-  creditCards: (includeArchived: boolean, signal?: AbortSignal) =>
-    request<CreditCard[]>("GET", `/api/credit-cards?includeArchived=${includeArchived}`, { signal }),
+  expenses: {
+    ...crud<Expense, ExpenseInput>("/api/expenses"),
+    list: (query: ExpenseQuery, signal?: AbortSignal) => request<Page<Expense>>("GET", `/api/expenses?${expenseParams(query)}`, { signal }),
+  },
+  installmentPlans: {
+    list: (signal?: AbortSignal) => request<InstallmentPlan[]>("GET", "/api/installment-plans", { signal }),
+    create: (input: InstallmentPlanInput) => request<InstallmentPlan>("POST", "/api/installment-plans", { body: input }),
+    remove: (id: string) => remove(`/api/installment-plans/${id}`),
+  },
+  expenseCategories: {
+    ...crud<ExpenseCategory, ExpenseCategoryInput>("/api/expense-categories"),
+    list: (includeArchived: boolean, signal?: AbortSignal) =>
+      request<ExpenseCategory[]>("GET", `/api/expense-categories?includeArchived=${includeArchived}`, { signal }),
+  },
+  incomes: {
+    ...crud<Income, IncomeInput>("/api/incomes"),
+    list: (from: string, to: string, signal?: AbortSignal) => request<Income[]>("GET", `/api/incomes?from=${from}&to=${to}`, { signal }),
+  },
+  incomeCategories: {
+    ...crud<IncomeCategory, IncomeCategoryInput>("/api/income-categories"),
+    list: (includeArchived: boolean, signal?: AbortSignal) =>
+      request<IncomeCategory[]>("GET", `/api/income-categories?includeArchived=${includeArchived}`, { signal }),
+  },
+  creditCards: {
+    ...crud<CreditCard, CreditCardInput>("/api/credit-cards"),
+    list: (includeArchived: boolean, signal?: AbortSignal) =>
+      request<CreditCard[]>("GET", `/api/credit-cards?includeArchived=${includeArchived}`, { signal }),
+    statement: (id: string, month: string, signal?: AbortSignal) =>
+      request<Statement>("GET", `/api/credit-cards/${encodeURIComponent(id)}/statements/${month}`, { signal }),
+  },
+  recurringExpenses: {
+    ...crud<RecurringExpense, RecurringExpenseInput>("/api/recurring-expenses"),
+    list: (signal?: AbortSignal) => request<RecurringExpense[]>("GET", "/api/recurring-expenses", { signal }),
+  },
+  recurringIncomes: {
+    ...crud<RecurringIncome, RecurringIncomeInput>("/api/recurring-incomes"),
+    list: (signal?: AbortSignal) => request<RecurringIncome[]>("GET", "/api/recurring-incomes", { signal }),
+  },
+  goals: {
+    ...crud<Goal, GoalInput>("/api/goals"),
+    list: (signal?: AbortSignal) => request<Goal[]>("GET", "/api/goals", { signal }),
+  },
 };

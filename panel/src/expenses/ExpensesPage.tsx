@@ -7,7 +7,7 @@ import { ExpenseBrowser } from "./ExpenseBrowser";
 export function ExpensesPage() {
   useTitle("Gastos");
   const options = useLoad("opções", async (signal) => {
-    const [categories, cards] = await Promise.all([api.expenseCategories(true, signal), api.creditCards(true, signal)]);
+    const [categories, cards] = await Promise.all([api.expenseCategories.list(true, signal), api.creditCards.list(true, signal)]);
     return { categories, cards };
   });
 

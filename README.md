@@ -18,10 +18,10 @@ Navegador → painel (React + nginx) → backend
 |-------|-----------|
 | [`bot/`](./bot/) | Bot do Telegram (Node.js + TypeScript + [Grammy](https://grammy.dev/)). |
 | [`backend/`](./backend/) | API REST em Java (Spring Boot) — classificação por IA e persistência. |
-| [`panel/`](./panel/) | Painel web (React + Vite + TypeScript): login pelo Telegram, dashboard do mês, gastos e categorias. |
+| [`panel/`](./panel/) | Painel web (React + Vite + TypeScript): login pelo Telegram, resumo do mês, gastos, rendas, cartões e faturas, parcelamentos, recorrentes, metas e categorias. |
 | [`compose.yaml`](./compose.yaml) | Orquestração dos serviços com Docker Compose. |
 
-O painel está em construção: login, dashboard do mês, gastos e categorias prontos; cartões, faturas, rendas, recorrentes e metas vêm na próxima etapa. A API para tudo isso já existe no backend.
+O painel já tem todas as funcionalidades planejadas; o visual ainda é provisório.
 
 ---
 

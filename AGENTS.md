@@ -8,7 +8,7 @@
 
 - **`bot/`** — Bot do Telegram (Node.js) onde o usuário registra gastos (texto ou foto).
 - **`backend/`** — API REST em Java (Spring Boot) responsável pela IA, persistência e regras de negócio.
-- **`panel/`** — Painel web (React + Vite + TypeScript): login, dashboard do mês, gastos e categorias prontos; cartões, faturas, rendas, recorrentes e metas na próxima etapa.
+- **`panel/`** — Painel web (React + Vite + TypeScript): todas as funcionalidades planejadas prontas (login, resumo, gastos, rendas, cartões, faturas, parcelamentos, recorrentes, metas e categorias). **Falta a reforma visual**, pedida pelo usuário.
 
 ## Visão do produto
 
@@ -34,7 +34,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Login do painel** sem senha: código de 6 dígitos pelo Telegram e sessão de 30 dias em cookie (`/api/auth/*`).
 - IA: Gemini **`gemini-flash-lite-latest`**, com categorias e cartões do próprio usuário, data no fuso do usuário, detecção de parcelas e cartão, reconhecimento de cadastro de cartão no texto, e nova tentativa automática em erros temporários (429/5xx).
 - Gastos fixos e renda mensal são **gerados automaticamente** (agendador de hora em hora + na subida da aplicação).
-- **164 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
+- **168 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
 
 ### `bot/` — integrado ao backend
 - Stack: **Node.js + TypeScript** (ESM), **grammy** v1.41.1, **dotenv**.
@@ -45,14 +45,17 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Só responde em conversa privada**; em grupos fica em silêncio.
 - **49 testes** com o `node:test` (`npm test`), sem rede: Telegram e backend falsos.
 
-### `panel/` — login, dashboard, gastos e categorias
+### `panel/` — funcionalidades completas, visual provisório
 - Stack: **React 19 + Vite 8 + TypeScript** (ESM) e **react-router** (modo declarativo), sem biblioteca de estado ou de componentes. Site estático servido por **nginx**, que também faz o proxy de `/api`.
 - **Login:** telefone (Brasil por padrão, `+` para outros países) → código do Telegram → dashboard. Reenvio liberado após 60 s; "Já tenho um código" para quem recarregou a página.
 - **Dashboard:** gastos, renda e saldo; gastos por categoria; orçamentos; faturas. Navegação por mês, tema claro e escuro, celular.
 - **Gastos (`/gastos`):** lista do mês com filtros de categoria e cartão e paginação, tudo no endereço; editar e excluir em diálogo. Parcela não se edita; excluir remove o parcelamento inteiro.
-- **Categorias (`/categorias`):** criar, renomear, definir orçamento e excluir categorias de gasto.
-- Ainda não há: criar gasto pelo painel, categorias de renda e cor das categorias.
-- **350 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
+- **Novo gasto:** com 1 parcela cria um gasto; de 2 a 99, um parcelamento (o valor digitado é o total, e precisa de cartão).
+- **Rendas (`/rendas`)**, **Cartões (`/cartoes`)** com a fatura de cada mês (`/cartoes/<id>`), **Parcelamentos (`/parcelamentos`)**, **Recorrentes (`/recorrentes`)**, com gastos e rendas fixos, e **Metas (`/metas`)**.
+- **Categorias (`/categorias`):** de gasto (com orçamento) e de renda.
+- **Visual provisório:** o usuário acha feio e sem identidade e vai reformar depois das funcionalidades (dez/2026). Não polir o visual atual; perguntar a direção antes de redesenhar.
+- Ainda não há: cor das categorias (guardada, sem tela), restaurar item removido (a API não tem) e editar compra pela fatura.
+- **612 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
 
 ### Infra
 - **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`, `panel/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080` e o painel só em `127.0.0.1:8081`.
@@ -129,14 +132,14 @@ panel/
 │   ├── api/             # client.ts (único ponto de contato com o backend, ApiError) e types.ts (contrato)
 │   ├── login/           # LoginPage, PhoneStep, CodeStep, ResendButton
 │   ├── dashboard/       # DashboardPage, Totals, CategoryTable, BudgetList, BillList
-│   ├── expenses/        # ExpensesPage (opções), ExpenseBrowser (lista e endereço), filtros, tabela, paginação e diálogos
-│   ├── categories/      # CategoriesPage e diálogos
-│   ├── components/      # AppShell (topo e menu), FormDialog, Loaded, Notice, MonthNav, campos, Brand, Loading, Failure
-│   ├── lib/             # useLoad, useTitle, phone.ts, format.ts, money.ts e month.ts
+│   ├── expenses/        # ExpensesPage (opções), ExpenseBrowser (lista e endereço), filtros, tabela, paginação e ExpenseDialog
+│   ├── incomes/ cards/ installments/ recurring/ goals/ categories/  # uma pasta por assunto: página, diálogo e o que for só dela
+│   ├── components/      # AppShell (topo e menu), FormDialog, ConfirmDelete, Loaded, Results, Items, Heading, Notice, MonthNav, campos
+│   ├── lib/             # useLoad, useActions, useMonth, useTitle, validate.ts, options.ts, phone.ts, format.ts, money.ts e month.ts
 │   └── styles.css       # cores dos dois temas em variáveis CSS e layout
 └── test/
     ├── support/         # BackendFalso (troca o fetch), dados de exemplo e atalhos de tela
-    ├── *.test.tsx       # telas, em jsdom: login, sessão, navegação, dashboard, gastos, edição e categorias
+    ├── *.test.tsx       # telas, em jsdom: login, sessão, navegação, uma por tela e `regras-comuns` (carregar, 401, criar, editar e excluir de todos os recursos)
     └── *.test.ts        # em Node: telefone, dinheiro, meses, formatos, cliente HTTP e proxy do Vite
 ```
 
@@ -237,7 +240,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - **"Remover" categoria/cartão:** se tem lançamentos, é **arquivado** (some da IA e do painel, histórico intacto); se nunca foi usado, é apagado.
   - **Parcelamento:** `installment_plans` + uma linha em `expenses` por parcela. A última parcela absorve a diferença de centavos. Parcela não é editada/removida sozinha — só o plano inteiro.
   - **Mês da fatura (`billing_month`)** = primeiro dia do **mês de vencimento**. Compra até o dia de fechamento entra na fatura que fecha naquele mês; vencimento cai no mesmo mês se `due_day > closing_day`, senão no seguinte.
-  - **Editar um gasto (dez/2026):** a fatura só é recalculada se o cartão ou a data mudarem; mexer em descrição, valor ou categoria não move o gasto de fatura, mesmo que o fechamento do cartão tenha mudado. Um gasto pode manter a categoria ou o cartão já removidos, mas não mudar para outro removido.
+  - **Editar um gasto (dez/2026):** a fatura só é recalculada se o cartão ou a data mudarem; mexer em descrição, valor ou categoria não move o gasto de fatura, mesmo que o fechamento do cartão tenha mudado. Um gasto pode manter a categoria ou o cartão já removidos, mas não mudar para outro removido; o mesmo vale para rendas e recorrentes (`EntityLookup.keptOrActive…`).
   - **Cada gasto guarda `occurred_on` (data da compra) e `billing_month` (fatura).** O dashboard soma por `occurred_on`; a fatura soma por `billing_month`.
   - **Recorrentes viram lançamentos reais** quando o dia chega (dia 31 em mês de 30 dias → último dia). `last_generated_month` impede que um lançamento apagado pelo usuário seja recriado.
   - **Pagar a fatura não gera gasto** (as compras já foram registradas).
@@ -268,7 +271,9 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Só 401 leva ao login; falha de rede ou 5xx mostra erro com "Tentar de novo". Se o logout falhar, a pessoa continua dentro e é avisada (o cookie não pode ser apagado pelo JavaScript).
   - **Mês, filtros e página ficam no endereço** (`mes`, `categoria`, `cartao`, `pagina`): recarregar e o botão voltar funcionam. Valor inválido ou de outra conta é ignorado antes de chegar ao backend. Sair limpa o endereço; sessão vencida mantém, para a pessoa voltar de onde parou.
   - **Gravação sem resposta é tratada como incerta:** depois de uma falha, fechar o diálogo recarrega a lista. Excluir algo que já não existe (404) conta como sucesso.
-  - `PUT` de categoria manda sempre a cor que ela já tinha, porque o backend troca o registro inteiro.
+  - **Criação sem resposta** (rede, tempo esgotado, 502) avisa "Não consegui confirmar se foi salvo…", porque repetir duplicaria o lançamento.
+  - `PUT` manda sempre o registro inteiro, inclusive o que a tela não mostra (cor da categoria): o backend troca tudo, e em metas `savedAmount` ausente vira zero.
+  - Cada seção carrega a lista e as opções dos seus formulários juntas: se uma falhar, a seção mostra a falha, nunca um formulário pela metade.
   - Trocar de mês cancela o pedido anterior e mantém os dados antigos esmaecidos até a resposta; se falhar, eles saem da tela.
   - Porta **8081** no Compose (a 3000 costuma estar ocupada por outros projetos).
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
@@ -309,7 +314,8 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Datas `yyyy-MM-dd` nunca passam por `new Date()` local (voltariam um dia no fuso do Brasil). Os testes rodam em `America/Sao_Paulo` para pegar isso.
   - Cores só por variável CSS, com valor para os dois temas; verde para dados, âmbar e vermelho só para situação do orçamento, sempre com ícone e texto.
   - Leitura de dados sempre por `useLoad(chave, função)` com `<Loaded>`: cancela o pedido anterior, trata 401, falha e "Tentar de novo". Tela nova não reimplementa isso.
-  - Criar, editar e excluir sempre em `FormDialog`: validação com `FieldError(campo, mensagem)`, botões travados durante a chamada, Esc e recarga depois de falha.
+  - Criar e editar em `FormDialog` (com `creating` na criação), excluir em `ConfirmDelete`, estado dos três em `useActions(recarregar)`. Validação com as funções de `lib/validate.ts`, que lançam `FieldError(campo, mensagem)`; o `name` do campo é o que recebe foco e `aria-invalid`.
+  - Recurso novo entra na tabela de `regras-comuns.test.tsx`; só o que é próprio dele vai em um arquivo separado.
   - Valor digitado passa por `parseMoney` (formato brasileiro) e volta com `formatAmount`.
   - Nomes acessíveis (`role`, `aria-label`, rótulos) fazem parte do contrato: os testes acham os elementos por eles.
 - **Backend:**
@@ -325,7 +331,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - Segurança do backend em `TenantIsolationTest`, `RequestHardeningTest`, `AiOutputHandlingTest`, `PlatformSecurityTest`, `LoginCodeRequestTest`, `LoginVerificationTest` e `PanelSessionTest`. **Recurso novo entra no `TenantIsolationTest`** (outro usuário recebe 404 em leitura, edição, remoção e referência). Tabela nova precisa de RLS, senão o `PlatformSecurityTest` falha.
   - **Funcionalidade nova começa pelos testes** (pedido do usuário, nov/2026): especificação → testes → revisão independente dos testes (agente que só vê a especificação e os testes) → rodar contra um esqueleto só com tipos e ver falhar → código → plantar bugs para conferir que os testes pegam.
   - Bot: `test/*.test.ts` com descrições em português; `TelegramFalso` captura as chamadas à Bot API, `BackendFalso` é um servidor HTTP local, `interceptarDownloads` simula o download de fotos e `capturarErros` silencia e lê o `console.error`.
-  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
+  - Painel: `BackendFalso` troca o `fetch`, responde por rota e em fila, respeita cancelamento e acusa chamada não prevista; `pendente()` segura uma resposta para testar corridas, `eco()` devolve o que foi enviado e `arquivaveis()` só devolve os removidos quando a chamada pede. O jsdom não tem `showModal`: o `setup.ts` simula o `<dialog>`, inclusive Esc e a devolução do foco.
 - **CI:** o profile `test` define `BOT_TOKEN` e `GEMINI_API_KEY`, então configuração que falta em produção só aparece no job `docker`, que sobe a imagem de verdade. Testes nunca podem depender de segredos ou serviços externos reais (Gemini, Supabase, Telegram) — senão quebram no GitHub Actions. Um PR só vai para merge com o CI verde.
 
 ## Problemas e soluções
@@ -357,7 +363,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Painel (próximo passo):** cartões, faturas, parcelamentos, rendas (com as categorias de renda), recorrentes e metas.
+- **Reforma visual do painel (próximo passo):** o usuário quer uma identidade própria. Começar perguntando a direção.
 - **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
 - **Backend:** chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit, inclusive por IP no login), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.

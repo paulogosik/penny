@@ -35,6 +35,11 @@ export function AppShell({ onLogout }: { onLogout: () => void }) {
             Resumo
           </NavLink>
           <NavLink to="/gastos">Gastos</NavLink>
+          <NavLink to="/rendas">Rendas</NavLink>
+          <NavLink to="/cartoes">Cartões</NavLink>
+          <NavLink to="/parcelamentos">Parcelamentos</NavLink>
+          <NavLink to="/recorrentes">Recorrentes</NavLink>
+          <NavLink to="/metas">Metas</NavLink>
           <NavLink to="/categorias">Categorias</NavLink>
         </nav>
         {user.name && <span className="person">{user.name}</span>}

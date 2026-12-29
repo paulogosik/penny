@@ -9,9 +9,10 @@ interface Props {
   onCategory: (id: string | null) => void;
   onCard: (id: string | null) => void;
   onClear: () => void;
+  onCreate: () => void;
 }
 
-export function ExpenseFilters({ categories, cards, categoryId, creditCardId, onCategory, onCard, onClear }: Props) {
+export function ExpenseFilters({ categories, cards, categoryId, creditCardId, onCategory, onCard, onClear, onCreate }: Props) {
   return (
     <div className="filters">
       <SelectField
@@ -37,6 +38,9 @@ export function ExpenseFilters({ categories, cards, categoryId, creditCardId, on
           Limpar filtros
         </button>
       )}
+      <button type="button" className="button primary" onClick={onCreate}>
+        Novo gasto
+      </button>
     </div>
   );
 }
