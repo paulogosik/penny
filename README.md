@@ -152,7 +152,7 @@ Cada PR e cada push na `main` rodam o workflow [`ci.yml`](./.github/workflows/ci
 |-----|----------------|
 | `backend` | `./mvnw verify`: todos os testes (inclusive os de integração com PostgreSQL via Testcontainers) e o empacotamento |
 | `bot` | `npm ci`, compilação do TypeScript e testes (`npm test`) |
-| `docker` | Build das imagens do backend e do bot |
+| `docker` | Build das imagens do backend e do bot; sobe a do backend com um banco vazio e confere as rotas do painel sem credencial |
 
 O CI não precisa de nenhum segredo: os testes usam um classificador de IA falso, um Telegram falso e um banco descartável. A `main` só aceita merge com as três verificações verdes.
 

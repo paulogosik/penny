@@ -9,7 +9,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 ## Onde paramos (29/12/2026)
 
 - **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
-  1. **Login no backend** — PR #9 (aberto).
+  1. **Login no backend** — PR #9 (mergeado). O passo novo do CI ficou fora dele e vai no PR #10 (aberto).
   2. Base do painel: projeto, tela de login e dashboard do mês.
   3. Gastos (listar, filtrar, editar, excluir) e categorias.
   4. Cartões, faturas, parcelamentos, rendas, recorrentes e metas.
@@ -17,7 +17,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #8 mergeados; #9 aberto.
+- PRs #1 a #9 mergeados; #10 aberto.
 
 ---
 
@@ -71,7 +71,11 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #9 — Login do painel no backend (`feat/panel-login`) — aberto em 29/12/2026
+### PR #10 — CI sobe a imagem do backend (`ci/start-backend-image`) — aberto em 29/12/2026
+- O job `docker` só construía a imagem. Agora também sobe a do backend com um banco vazio e sem `BOT_TOKEN`, espera o healthcheck e confere as rotas do painel sem credencial. Conferido com um bug plantado (`BOT_TOKEN` obrigatório): os testes passavam, o passo novo barra.
+- Era para entrar no PR #9, que foi mergeado antes: enviar mudança em `.github/workflows/` exige a permissão `workflow` no `gh` (`gh auth refresh -h github.com -s workflow`).
+
+### PR #9 — Login do painel no backend (`feat/panel-login`) — mergeado em 29/12/2026 16:49 UTC
 - Rotas `POST /api/auth/code`, `/verify` e `/logout`; migration **V4** (`login_codes`, `panel_sessions`, com RLS); envio pela Bot API (`TelegramLoginCodeSender`); cookie de sessão aceito em todas as rotas do usuário, com prioridade sobre o cabeçalho.
 - Escolhas feitas na implementação (o desenho não definia): 60 s entre pedidos e 5 por hora; sessão fixa de 30 dias; HMAC do código com chave derivada do `BOT_TOKEN`; mesma resposta para código errado, vencido ou usado.
 - **Mudanças de comportamento:** sem cookie e sem cabeçalho agora é 401 `NOT_AUTHENTICATED` (antes 400 `MISSING_HEADER`); `PUT /api/me/phone` só aceita o cabeçalho do bot. O bot não precisou mudar.
