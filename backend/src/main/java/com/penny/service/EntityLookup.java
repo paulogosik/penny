@@ -72,4 +72,16 @@ public class EntityLookup {
     public CreditCard optionalActiveCreditCard(User user, UUID id) {
         return id == null ? null : activeCreditCard(user, id);
     }
+
+    public ExpenseCategory keptOrActiveExpenseCategory(User user, ExpenseCategory current, UUID id) {
+        return current != null && current.getId().equals(id) ? current : activeExpenseCategory(user, id);
+    }
+
+    public IncomeCategory keptOrActiveIncomeCategory(User user, IncomeCategory current, UUID id) {
+        return current != null && current.getId().equals(id) ? current : activeIncomeCategory(user, id);
+    }
+
+    public CreditCard keptOrActiveCreditCard(User user, CreditCard current, UUID id) {
+        return current != null && current.getId().equals(id) ? current : optionalActiveCreditCard(user, id);
+    }
 }

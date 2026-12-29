@@ -1,38 +1,33 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import type { ExpenseCategory } from "../api/types";
-import { FieldError, FormDialog } from "../components/FormDialog";
+import { FormDialog } from "../components/FormDialog";
 import { TextField } from "../components/TextField";
-import { MAX_AMOUNT, formatAmount, parseMoney } from "../lib/money";
+import { formatAmount } from "../lib/money";
+import { optionalAmount, requiredText } from "../lib/validate";
 
 interface Props {
   category: ExpenseCategory | null;
-  onDone: (message: string) => void;
+  onSaved: (message: string) => void;
   onClose: (mayHaveChanged: boolean) => void;
 }
 
-export function CategoryDialog({ category, onDone, onClose }: Props) {
+export function CategoryDialog({ category, onSaved, onClose }: Props) {
   const [name, setName] = useState(category?.name ?? "");
-  const [budget, setBudget] = useState(() => (category?.monthlyBudget == null ? "" : formatAmount(category.monthlyBudget)));
+  const [budget, setBudget] = useState(category?.monthlyBudget == null ? "" : formatAmount(category.monthlyBudget));
 
   async function save() {
-    if (!name.trim()) {
-      throw new FieldError("name", "Digite um nome.");
-    }
-    const monthlyBudget = budget.trim() ? parseMoney(budget) : null;
-    if (budget.trim() && monthlyBudget === null) {
-      throw new FieldError("budget", "Digite um valor como 500,00 ou deixe vazio.");
-    }
-    if (monthlyBudget !== null && monthlyBudget > MAX_AMOUNT) {
-      throw new FieldError("budget", "Esse valor é alto demais.");
-    }
-    const input = { name: name.trim(), color: category?.color ?? null, monthlyBudget };
+    const input = {
+      name: requiredText("name", name, "Digite um nome."),
+      color: category?.color ?? null,
+      monthlyBudget: optionalAmount("budget", budget),
+    };
     if (category) {
-      await api.updateExpenseCategory(category.id, input);
-      onDone("Categoria atualizada.");
+      await api.expenseCategories.update(category.id, input);
+      onSaved("Categoria atualizada.");
     } else {
-      await api.createExpenseCategory(input);
-      onDone("Categoria criada.");
+      await api.expenseCategories.create(input);
+      onSaved("Categoria criada.");
     }
   }
 
@@ -41,6 +36,7 @@ export function CategoryDialog({ category, onDone, onClose }: Props) {
       title={category ? "Editar categoria" : "Nova categoria"}
       confirmLabel="Salvar"
       busyLabel="Salvando…"
+      creating={!category}
       onConfirm={save}
       onClose={onClose}
     >

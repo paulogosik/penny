@@ -3,12 +3,18 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import { api, errorMessage, isUnauthorized } from "./api/client";
 import type { User } from "./api/types";
 import { CategoriesPage } from "./categories/CategoriesPage";
+import { CardsPage } from "./cards/CardsPage";
+import { StatementPage } from "./cards/StatementPage";
 import { AppShell } from "./components/AppShell";
 import { Failure } from "./components/Failure";
 import { Loading } from "./components/Loading";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { ExpensesPage } from "./expenses/ExpensesPage";
+import { GoalsPage } from "./goals/GoalsPage";
+import { IncomesPage } from "./incomes/IncomesPage";
+import { InstallmentsPage } from "./installments/InstallmentsPage";
 import { LoginPage } from "./login/LoginPage";
+import { RecurringPage } from "./recurring/RecurringPage";
 import { SessionContext } from "./session";
 
 type Session =
@@ -83,6 +89,12 @@ function Panel() {
             <Route element={<AppShell onLogout={leave} />}>
               <Route index element={<DashboardPage />} />
               <Route path="gastos" element={<ExpensesPage />} />
+              <Route path="rendas" element={<IncomesPage />} />
+              <Route path="cartoes" element={<CardsPage />} />
+              <Route path="cartoes/:id" element={<StatementPage />} />
+              <Route path="parcelamentos" element={<InstallmentsPage />} />
+              <Route path="recorrentes" element={<RecurringPage />} />
+              <Route path="metas" element={<GoalsPage />} />
               <Route path="categorias" element={<CategoriesPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

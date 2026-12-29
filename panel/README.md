@@ -1,6 +1,6 @@
 # PennyBot — painel
 
-Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Telegram, vê o resumo do mês e cuida dos gastos e das categorias. Site estático em React que só conversa com o backend.
+Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Telegram, vê o resumo do mês e cuida de gastos, rendas, cartões, recorrentes e metas. Site estático em React que só conversa com o backend.
 
 ![Dashboard do mês, com dados fictícios](./docs/dashboard.jpg)
 
@@ -11,10 +11,16 @@ Painel web do PennyBot: a pessoa entra com o telefone, recebe um código no Tele
 - **Login sem senha:** telefone → código de 6 dígitos no Telegram → sessão de 30 dias em cookie.
 - **Dashboard do mês:** gastos, renda e saldo; gastos por categoria; orçamentos; faturas dos cartões. Dá para navegar por meses passados e futuros.
 - **Gastos:** lista do mês com filtro por categoria e cartão, edição e exclusão. Em compra parcelada, excluir remove todas as parcelas.
-- **Categorias:** criar, renomear, definir o orçamento do mês e excluir. Os gastos já lançados continuam com a categoria removida.
+- **Novo gasto:** à vista ou parcelado no cartão. Em compra parcelada, o valor digitado é o total.
+- **Rendas:** lista do mês, com criação, edição e exclusão.
+- **Cartões e faturas:** cadastro dos cartões e a fatura de cada mês.
+- **Parcelamentos:** cada compra com o valor e a fatura de cada parcela.
+- **Recorrentes:** gastos e rendas que entram sozinhos todo mês; dá para pausar.
+- **Metas:** quanto já foi guardado e quanto falta.
+- **Categorias:** de gasto (com orçamento do mês) e de renda. O que já foi lançado continua com a categoria removida.
 - Temas claro e escuro (segue o sistema) e layout para celular.
 
-Cartões, faturas, rendas, recorrentes e metas vêm na próxima etapa.
+O visual ainda é provisório.
 
 ## Executar em desenvolvimento
 
@@ -64,8 +70,8 @@ src/
 ├── login/               # etapa do telefone, etapa do código e botão de reenviar
 ├── dashboard/           # totais, categorias, orçamentos e faturas
 ├── expenses/            # lista, filtros, paginação, edição e exclusão de gastos
-├── categories/          # lista e diálogos de categorias
-├── components/          # topo com menu, diálogo, navegação de mês, campos, avisos, carregando e falha
-├── lib/                 # carregamento de dados, telefone, dinheiro, datas e meses
+├── incomes/  cards/  installments/  recurring/  goals/  categories/   # uma pasta por assunto
+├── components/          # topo com menu, diálogos, listas, navegação de mês, campos, avisos, carregando e falha
+├── lib/                 # carregamento de dados, ações de tela, validação, telefone, dinheiro, datas e meses
 └── styles.css           # cores dos dois temas e layout
 ```

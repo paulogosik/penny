@@ -50,8 +50,9 @@ async function abrirEdicao(item: Expense = feira, endereco = "/gastos") {
 
 describe("editar", () => {
   test("abre com os dados do gasto", async () => {
-    const { campo } = await abrirEdicao();
+    const { dialogo, campo } = await abrirEdicao();
 
+    expect(within(dialogo).queryByLabelText("Parcelas")).not.toBeInTheDocument();
     expect(campo("Descrição")).toHaveValue("Feira");
     expect(campo("Descrição")).toHaveAttribute("maxlength", "200");
     expect(campo("Valor")).toHaveValue("1.234,56");

@@ -4,10 +4,14 @@ export function isMonth(value: string): boolean {
   return MONTH.test(value);
 }
 
-export function currentMonth(timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit" }).formatToParts(new Date());
+export function currentDay(timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const part = (type: string) => parts.find((candidate) => candidate.type === type)?.value;
-  return `${part("year")}-${part("month")}`;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function currentMonth(timeZone: string): string {
+  return currentDay(timeZone).slice(0, 7);
 }
 
 export function monthRange(month: string): { from: string; to: string } {

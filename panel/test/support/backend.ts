@@ -10,10 +10,18 @@ export interface Chamada {
 }
 
 type Resposta = Response | Promise<Response>;
-type Fabrica = (sinal?: AbortSignal | null) => Resposta;
+type Fabrica = (sinal?: AbortSignal | null, chamada?: Chamada) => Resposta;
 
 export function json(status: number, corpo: unknown): Fabrica {
   return () => new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+}
+
+export function eco(status: number, base: object = {}): Fabrica {
+  return (_sinal, chamada) => json(status, { ...base, ...(chamada?.corpo as object) })();
+}
+
+export function arquivaveis(itens: { archived: boolean }[]): Fabrica {
+  return (_sinal, chamada) => json(200, itens.filter((item) => !item.archived || chamada?.parametros.get("includeArchived") === "true"))();
 }
 
 export function erro(status: number, code: string, message: string, fields?: Record<string, string>): Fabrica {
@@ -86,14 +94,15 @@ export class BackendFalso {
     const url = new URL(bruta, "http://painel.test");
     const metodo = (opcoes.method ?? requisicao?.method ?? "GET").toUpperCase();
     const rota = `${metodo} ${url.pathname}`;
-    this.chamadas.push({
+    const chamada: Chamada = {
       metodo,
       url: bruta,
       caminho: url.pathname,
       parametros: url.searchParams,
       cabecalhos: new Headers(opcoes.headers ?? requisicao?.headers),
       corpo: typeof opcoes.body === "string" ? JSON.parse(opcoes.body) : undefined,
-    });
+    };
+    this.chamadas.push(chamada);
 
     const fila = this.rotas.get(rota);
     const fabrica = fila && fila.length > 1 ? fila.shift() : fila?.[0];
@@ -109,7 +118,7 @@ export class BackendFalso {
         return;
       }
       sinal?.addEventListener("abort", () => reject(sinal.reason));
-      Promise.resolve(fabrica(sinal)).then(resolve, reject);
+      Promise.resolve(fabrica(sinal, chamada)).then(resolve, reject);
     });
   }
 }

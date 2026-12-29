@@ -11,13 +11,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
   1. **Login no backend** — PRs #9 e #10 (mergeados).
   2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (mergeado).
-  3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (aberto).
-  4. Cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas.
+  3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (mergeado).
+  4. **Restante:** criar gasto, cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas — PR #13 (aberto).
+  5. **Reforma visual** (pedido do usuário em 29/12/2026): "tá bem feinho, sem identidade visual". Só depois das funcionalidades. Perguntar a direção antes; o visual atual foi escolha do Claude, não dele.
 - **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #11 mergeados; #12 aberto.
+- PRs #1 a #12 mergeados; #13 aberto.
 
 ---
 
@@ -25,8 +26,8 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ### Painel: o que falta
 - **Tornar o job `panel` obrigatório na proteção da `main`** (Settings → Branches no GitHub): hoje só `backend`, `bot` e `docker` barram o merge. Depende do usuário.
-- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11 e #12 foram conferidos com banco descartável e Telegram falso.
-- **Fora do plano, a decidir:** criar gasto pelo painel (a API já aceita), cor das categorias (guardada, mas sem tela) e restaurar categoria removida (a API não tem).
+- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11, #12 e #13 foram conferidos com banco descartável e Telegram falso.
+- **Fora do plano, a decidir:** cor das categorias (guardada, mas sem tela), restaurar categoria ou cartão removido (a API não tem) e editar compra direto na fatura.
 - O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
 - **Limites conhecidos, aceitos enquanto o projeto é pessoal:** só há limite por conta (não por IP); quem sabe o telefone pode gastar os 5 pedidos da hora do dono; pedidos cujo envio falha não têm limite; a resposta do pedido revela se o número tem conta; não existe "sair de todos os aparelhos".
 
@@ -72,7 +73,16 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #12 — Gastos e categorias no painel (`feat/panel-expenses`) — aberto em 29/12/2026
+### PR #13 — Restante do painel (`feat/panel-remaining`) — aberto em 29/12/2026
+- Criar gasto (à vista ou parcelado) e as páginas de rendas, cartões, fatura, parcelamentos, recorrentes e metas; categorias de renda na página de categorias.
+- **Backend:** a regra de manter o item removido ao editar, que o PR #12 trouxe para gastos, agora vale para rendas e recorrentes. Antes, não dava nem para pausar um gasto fixo cujo cartão tinha sido removido. 4 testes em `RemovedItemsEditingTest`.
+- Peças comuns para as próximas telas: `useActions`, `useMonth`, `ConfirmDelete`, `Items`, `Results`, `lib/validate.ts` e `lib/options.ts`; as telas de gastos e categorias passaram a usá-las.
+- Testes primeiro: especificação, rodada vermelha (215 de 261 falhando; os outros já eram de telas prontas) e revisão independente com 20 pontos, todos tratados. O painel foi de 350 para 612 testes; o backend, de 164 para 168.
+- A revisão mostrou que os dados de teste escondiam erros: valores sem centavos, o falso devolvendo itens removidos sem ninguém pedir, o alvo sempre em primeiro na lista e nenhum caso de tempo esgotado na criação.
+- 66 bugs plantados: 64 pegos de primeira; os outros dois viraram testes novos.
+- Conferido no navegador com a imagem de produção e o backend de verdade: 100 em 3x virou 33,33 + 33,33 + 33,34, pausar gasto fixo de cartão removido, meta mantendo o valor guardado. Lá apareceram dois defeitos, corrigidos: "Categorias" sumia do menu em janela média, e a coluna "Valor" ficava sem título na fatura.
+
+### PR #12 — Gastos e categorias no painel (`feat/panel-expenses`) — mergeado em 29/12/2026 19:58 UTC
 - Páginas `/gastos` e `/categorias`, com menu no topo e `react-router`. O mês do resumo também passou para o endereço.
 - **Backend, `PUT /api/expenses/{id}`:** editar só a descrição recalculava a fatura pelo fechamento atual do cartão e podia mover o gasto de fatura sem aviso, contra a decisão de nov/2026. Agora só recalcula se o cartão ou a data mudarem. Gasto com categoria ou cartão removido também não podia ser salvo sem trocar os dois; agora pode mantê-los. 8 testes em `ExpenseEditingTest`.
 - Testes primeiro: especificação, rodada vermelha e revisão independente. O painel foi de 161 para 350 testes; o backend, de 156 para 164.

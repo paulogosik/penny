@@ -9,7 +9,7 @@ let backend: BackendFalso;
 beforeEach(() => {
   fixarHoje("2026-12-15T12:00:00Z");
   backend = new BackendFalso().instalar();
-  prepararGastos(backend).quando("GET /api/dashboard", json(200, dezembro)).quando("GET /api/expenses", json(200, pagina([gasto("Feira")])));
+  prepararGastos(backend).quando("GET /api/income-categories", json(200, [])).quando("GET /api/dashboard", json(200, dezembro)).quando("GET /api/expenses", json(200, pagina([gasto("Feira")])));
 });
 
 afterEach(() => {
@@ -90,6 +90,21 @@ describe("páginas", () => {
     expect(document.title).toBe("Penny");
     expect(backend.para("GET /api/expenses")).toHaveLength(0);
   });
+});
+
+test("o menu tem todas as páginas, na ordem", async () => {
+  abrirPainel();
+  const links = within(await menu()).getAllByRole("link");
+  expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+    ["Resumo", "/"],
+    ["Gastos", "/gastos"],
+    ["Rendas", "/rendas"],
+    ["Cartões", "/cartoes"],
+    ["Parcelamentos", "/parcelamentos"],
+    ["Recorrentes", "/recorrentes"],
+    ["Metas", "/metas"],
+    ["Categorias", "/categorias"],
+  ]);
 });
 
 describe("sair e sessão vencida", () => {

@@ -64,7 +64,7 @@ public class RecurringIncomeService {
         if (request.endsOn() != null && request.endsOn().isBefore(request.startsOn())) {
             throw new BusinessRuleException("INVALID_PERIOD", "A data de fim não pode ser anterior à de início.");
         }
-        rule.setCategory(lookup.activeIncomeCategory(user, request.categoryId()));
+        rule.setCategory(lookup.keptOrActiveIncomeCategory(user, rule.getCategory(), request.categoryId()));
         rule.setDescription(request.description().strip());
         rule.setAmount(request.amount());
         rule.setDayOfMonth(request.dayOfMonth());

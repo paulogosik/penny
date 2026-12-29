@@ -1,8 +1,8 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import { App } from "../../src/App";
-import { type BackendFalso, erro, json } from "./backend";
+import { type BackendFalso, arquivaveis, erro, json } from "./backend";
 import { cartoes, categorias, usuario } from "./dados";
 
 export const semSessao = erro(401, "NOT_AUTHENTICATED", "Entre no painel para continuar.");
@@ -27,8 +27,8 @@ export function fixarHoje(instante: string) {
 export function prepararGastos(backend: BackendFalso) {
   return backend
     .quando("GET /api/me", json(200, usuario))
-    .quando("GET /api/expense-categories", json(200, categorias))
-    .quando("GET /api/credit-cards", json(200, cartoes));
+    .quando("GET /api/expense-categories", arquivaveis(categorias))
+    .quando("GET /api/credit-cards", arquivaveis(cartoes));
 }
 
 export const regiaoGastos = () => screen.findByRole("region", { name: "Gastos do mês" });
@@ -81,3 +81,39 @@ export async function chegarNoCodigo(backend: BackendFalso, eu = pessoa(), telef
   await eu.click(botao("Receber código"));
   return { eu, codigo: await campoCodigo() };
 }
+
+export const regiao = (name: string) => screen.findByRole("region", { name });
+export const semDialogo = () => waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+export function itemDe(lista: string, comeco: string) {
+  return waitFor(() => {
+    const itens = within(screen.getByRole("list", { name: lista })).getAllByRole("listitem");
+    const item = itens.find((candidato) => candidato.textContent?.startsWith(comeco));
+    if (!item) {
+      throw new Error(`Não está na lista ${lista}: ${comeco}`);
+    }
+    return item;
+  });
+}
+
+export async function abrirDialogo(eu: ReturnType<typeof pessoa>, nomeBotao: string, titulo: string) {
+  await eu.click(await screen.findByRole("button", { name: nomeBotao }));
+  const dialogo = await screen.findByRole("dialog", { name: titulo });
+  const campo = (nome: string) => within(dialogo).getByLabelText<HTMLInputElement>(nome);
+  return {
+    dialogo,
+    campo,
+    opcoes: (nome: string) => within(campo(nome)).getAllByRole("option").map((opcao) => opcao.textContent),
+    data: (nome: string, valor: string) => fireEvent.change(campo(nome), { target: { value: valor } }),
+    escolher: (nome: string, opcao: string) => eu.selectOptions(campo(nome), opcao),
+    apertar: (nome: string) => eu.click(within(dialogo).getByRole("button", { name: nome })),
+    preencher: async (nome: string, valor: string) => {
+      await eu.clear(campo(nome));
+      if (valor) {
+        await eu.type(campo(nome), valor);
+      }
+    },
+  };
+}
+
+export type Dialogo = Awaited<ReturnType<typeof abrirDialogo>>;

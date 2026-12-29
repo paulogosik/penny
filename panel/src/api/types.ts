@@ -103,3 +103,121 @@ export interface CreditCard {
   creditLimit: number | null;
   archived: boolean;
 }
+
+export interface CreditCardInput {
+  name: string;
+  closingDay: number;
+  dueDay: number;
+  creditLimit: number | null;
+}
+
+export interface Statement {
+  creditCardId: string;
+  name: string;
+  billingMonth: string;
+  dueDate: string;
+  total: number;
+  expenses: Expense[];
+}
+
+export interface InstallmentPlan {
+  id: string;
+  description: string;
+  totalAmount: number;
+  installmentsCount: number;
+  purchasedOn: string;
+  creditCardId: string;
+  creditCardName: string;
+  categoryId: string;
+  categoryName: string;
+  installments: Expense[];
+}
+
+export interface InstallmentPlanInput {
+  creditCardId: string;
+  categoryId: string;
+  description: string;
+  totalAmount: number;
+  installmentsCount: number;
+  purchasedOn: string;
+}
+
+export interface IncomeCategory {
+  id: string;
+  name: string;
+  color: string | null;
+  archived: boolean;
+}
+
+export interface IncomeCategoryInput {
+  name: string;
+  color: string | null;
+}
+
+export interface Income {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+  description: string;
+  receivedOn: string;
+  source: "panel" | "recurring";
+  recurringIncomeId: string | null;
+  createdAt: string;
+}
+
+export interface IncomeInput {
+  categoryId: string;
+  amount: number;
+  description: string;
+  receivedOn: string;
+}
+
+export interface RecurringIncome {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  description: string;
+  amount: number;
+  dayOfMonth: number;
+  startsOn: string;
+  endsOn: string | null;
+  active: boolean;
+  lastGeneratedMonth: string | null;
+}
+
+export interface RecurringExpense extends RecurringIncome {
+  creditCardId: string | null;
+  creditCardName: string | null;
+}
+
+export interface RecurringIncomeInput {
+  categoryId: string;
+  description: string;
+  amount: number;
+  dayOfMonth: number;
+  startsOn: string;
+  endsOn: string | null;
+  active: boolean;
+}
+
+export interface RecurringExpenseInput extends RecurringIncomeInput {
+  creditCardId: string | null;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  savedAmount: number;
+  targetDate: string | null;
+  achievedAt: string | null;
+  progressPercent: number;
+}
+
+export interface GoalInput {
+  name: string;
+  targetAmount: number;
+  savedAmount: number;
+  targetDate: string | null;
+}
