@@ -39,7 +39,7 @@ public class ExpenseController {
     @PostMapping("/photo")
     @ResponseStatus(HttpStatus.CREATED)
     public ExpenseResponse recordFromPhoto(@CurrentUser User user, @Valid @RequestBody PhotoExpenseRequest request) {
-        return expenseService.recordFromReceipt(user, request.imageBase64(), request.mimeType());
+        return expenseService.recordFromReceipt(user, request.imageBase64(), request.mimeType(), request.sentAt());
     }
 
     @GetMapping

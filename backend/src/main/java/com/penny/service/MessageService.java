@@ -5,6 +5,8 @@ import com.penny.exception.BusinessRuleException;
 import com.penny.model.User;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+
 @Service
 public class MessageService {
 
@@ -18,10 +20,10 @@ public class MessageService {
         this.creditCardService = creditCardService;
     }
 
-    public MessageResponse handleText(User user, String text) {
+    public MessageResponse handleText(User user, String text, Instant sentAt) {
         PhoneNumbers.ensurePresent(user);
         String message = text.strip();
-        return switch (classifier.classifyText(message, expenseService.classificationContext(user))) {
+        return switch (classifier.classifyText(message, expenseService.classificationContext(user, sentAt))) {
             case ClassifiedMessage.ExpenseMessage expense ->
                 MessageResponse.expense(expenseService.recordFromText(user, expense.expense(), message));
             case ClassifiedMessage.CreditCardMessage card -> {

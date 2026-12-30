@@ -13,12 +13,13 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
   2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (mergeado).
   3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (mergeado).
   4. **Restante:** criar gasto, cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas — PR #13 (mergeado).
-  5. **Identidade visual** — PR #14 (mergeado), aprovada pelo usuário no mesmo dia ("Gostei, vou mergear"); dois detalhes no PR #15 (aberto). Pedido do usuário em 29/12/2026: seguir as cores da logo nova (branco azulado, azul e laranja mais vivo), "muito bonito e muito moderno, cheio de animações", descontraído, com gráficos diferentes e sem excesso de informação.
+  5. **Identidade visual** — PR #14 (mergeado), aprovada pelo usuário no mesmo dia ("Gostei, vou mergear"); dois detalhes no PR #15 (mergeado). Pedido do usuário em 29/12/2026: seguir as cores da logo nova (branco azulado, azul e laranja mais vivo), "muito bonito e muito moderno, cheio de animações", descontraído, com gráficos diferentes e sem excesso de informação.
 - **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #14 mergeados; #15 aberto.
+- PRs #1 a #15 mergeados; #16 aberto.
+- **Deploy adiado pelo usuário em 30/12/2026:** ele quer opção sem custo e vai pensar se adapta o projeto. Comparação em "CD", abaixo.
 
 ---
 
@@ -37,6 +38,12 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 - Falta escolher a hospedagem. O bot usa long polling, então precisa de um processo sempre ligado (VPS, Railway, Fly.io...; quase todas com custo mensal).
 - Plano: a cada merge na `main`, gerar as imagens, publicar no GHCR e atualizar o servidor. Segredos no GitHub Secrets ou no painel da hospedagem.
 - Rodando bot + backend juntos (como no `compose.yaml`), o backend não precisa ficar exposto na internet, o que contorna a falta de autenticação até o painel existir.
+- **Hospedagem, comparação de 30/12/2026** (preços mudam; conferir antes de decidir):
+  - O Penny usa cerca de 410 a 450 MB no total (backend 270 a 335, bot 120, painel 10 a 20) e roda em ARM. O banco fica em `us-east-1`; hospedar perto dele.
+  - **Sem custo:** o próprio computador (o Telegram guarda as mensagens por até 24 h, e o PR #16 acerta a data delas) ou Oracle Always Free (2 OCPU ARM e 12 GB; pede cartão, pode não ter vaga e recolhe máquina ociosa, então pedir uma pequena).
+  - Northflank grátis só aceita 2 serviços (o Penny tem 3). No Google Cloud a `e2-micro` é grátis, mas o IPv4 custa cerca de US$ 3,65 por mês.
+  - **Pagas:** DigitalOcean 1 GB US$ 6; Lightsail 1 GB US$ 7; Railway a partir de US$ 5; Fly.io por uso; Render US$ 21 (cobra por serviço).
+  - Fora do Docker, o `resolver 127.0.0.11` do nginx do painel não existe: Railway, Fly.io e Render exigem adaptar.
 
 ### Cartão pelo bot: o que ficou de fora
 - Listar, renomear ou remover cartão pela conversa ("quais cartões eu tenho?", "apaga o cartão inter"). Hoje só cadastra e atualiza dias/limite.
@@ -74,7 +81,13 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #15 — Detalhes do resumo (`fix/panel-summary-details`) — aberto em 30/12/2026
+### PR #16 — Data das mensagens atrasadas (`fix/late-message-dates`) — aberto em 30/12/2026
+- Um gasto enviado às 23h com o Penny desligado, e processado na manhã seguinte, entrava com a data do processamento. O bot agora manda `sentAt` (o `date` da mensagem do Telegram), e o backend usa esse dia como "hoje" para a IA e para a data padrão. Vale para texto e foto.
+- `sentAt` é opcional; horário à frente do servidor não é aceito (vale o relógio do servidor); formato inválido responde 400.
+- 9 testes novos no backend (`LateMessageTest`, 181 no total) e 3 do bot passaram a exigir o horário. Rodada vermelha antes da correção; 6 erros plantados, todos pegos.
+- **Ponta a ponta:** código real do bot, Gemini real e banco descartável. Mensagem das 23h do dia 29 processada às 10h17 do dia 30 ficou no dia 29, e "almoço ontem" foi para o dia 28.
+
+### PR #15 — Detalhes do resumo (`fix/panel-summary-details`) — mergeado em 30/12/2026 12:53 UTC
 - Só apareceram com os dados reais do usuário, que não tem orçamentos nem gastos em novembro:
   - a fatura esticava na largura toda; agora o histórico de seis meses ocupa o lugar dos orçamentos, e o cartão tem largura máxima;
   - a legenda mostrava linha cheia em mês futuro (o gráfico é pontilhado) e citava o mês passado mesmo sem linha dele.

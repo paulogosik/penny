@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
@@ -80,10 +81,10 @@ public class ExpenseService {
         return transactionTemplate.execute(status -> record(user, classified, ExpenseSource.TELEGRAM_TEXT, rawInput));
     }
 
-    public ExpenseResponse recordFromReceipt(User user, String imageBase64, String mimeType) {
+    public ExpenseResponse recordFromReceipt(User user, String imageBase64, String mimeType, Instant sentAt) {
         PhoneNumbers.ensurePresent(user);
         byte[] image = decodeImage(imageBase64);
-        ClassifiedExpense classified = classifier.classifyReceipt(image, mimeType, classificationContext(user));
+        ClassifiedExpense classified = classifier.classifyReceipt(image, mimeType, classificationContext(user, sentAt));
         return transactionTemplate.execute(status -> record(user, classified, ExpenseSource.TELEGRAM_PHOTO, null));
     }
 
@@ -177,7 +178,7 @@ public class ExpenseService {
         return ExpenseResponse.from(expenses.saveAndFlush(expense));
     }
 
-    public ClassificationContext classificationContext(User user) {
+    public ClassificationContext classificationContext(User user, Instant sentAt) {
         List<ExpenseCategory> active = categories.findByUserAndArchivedAtIsNullOrderByName(user);
         String fallback = active.stream()
             .filter(ExpenseCategory::isFallback)
@@ -192,8 +193,14 @@ public class ExpenseService {
             active.stream().map(ExpenseCategory::getName).toList(),
             fallback,
             cards,
-            LocalDate.now(clock.withZone(user.zoneId()))
+            dayOfMessage(user, sentAt)
         );
+    }
+
+    private LocalDate dayOfMessage(User user, Instant sentAt) {
+        Instant now = clock.instant();
+        Instant moment = sentAt == null || sentAt.isAfter(now) ? now : sentAt;
+        return LocalDate.ofInstant(moment, user.zoneId());
     }
 
     private ExpenseCategory resolveCategory(User user, String name) {

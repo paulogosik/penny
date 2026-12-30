@@ -28,7 +28,7 @@ describe("cartão de crédito pelo bot", () => {
         metodo: "POST",
         caminho: "/api/messages/text",
         usuario: "1001",
-        corpo: { text: "meu cartão nubank fecha dia 3 e vence dia 10" },
+        corpo: { text: "meu cartão nubank fecha dia 3 e vence dia 10", sentAt: "2025-10-09T08:53:20.000Z" },
       },
     ]);
     assert.deepEqual(telegram.textos(), [formatarCartaoCadastrado(novo)]);
