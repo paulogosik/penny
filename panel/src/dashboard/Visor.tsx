@@ -39,8 +39,14 @@ export function Visor({ data }: { data: Dashboard }) {
           {data.balance < 0 && <p className="total-note">{isOverspent(data) ? "Você gastou mais do que recebeu" : "Nenhuma renda registrada"}</p>}
         </Total>
         <p className="pace-legend" aria-hidden="true">
-          <span className="now">{formatMonth(data.month).split(" ")[0]}</span>
-          <span className="before">{formatMonth(addMonths(data.month, -1)).split(" ")[0]}</span>
+          <span className="now" data-line={pace.day === 0 ? "dotted" : "solid"}>
+            {formatMonth(data.month).split(" ")[0]}
+          </span>
+          {pace.previous.at(-1) !== 0 && (
+            <span className="before" data-line="solid">
+              {formatMonth(addMonths(data.month, -1)).split(" ")[0]}
+            </span>
+          )}
         </p>
       </div>
     </div>

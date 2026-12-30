@@ -6,19 +6,19 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ---
 
-## Onde paramos (29/12/2026)
+## Onde paramos (30/12/2026)
 
 - **Stack do painel definida pelo usuário: React + Vite + TypeScript.** Plano aprovado, um PR por etapa:
   1. **Login no backend** — PRs #9 e #10 (mergeados).
   2. **Base do painel:** projeto, tela de login e dashboard do mês — PR #11 (mergeado).
   3. **Gastos** (listar, filtrar, editar, excluir) **e categorias** — PR #12 (mergeado).
   4. **Restante:** criar gasto, cartões, faturas, parcelamentos, rendas (e categorias de renda), recorrentes e metas — PR #13 (mergeado).
-  5. **Identidade visual** — PR #14 (aberto). Pedido do usuário em 29/12/2026: seguir as cores da logo nova (branco azulado, azul e laranja mais vivo), "muito bonito e muito moderno, cheio de animações", descontraído, com gráficos diferentes e sem excesso de informação.
+  5. **Identidade visual** — PR #14 (mergeado), aprovada pelo usuário no mesmo dia ("Gostei, vou mergear"); dois detalhes no PR #15 (aberto). Pedido do usuário em 29/12/2026: seguir as cores da logo nova (branco azulado, azul e laranja mais vivo), "muito bonito e muito moderno, cheio de animações", descontraído, com gráficos diferentes e sem excesso de informação.
 - **A pasta do projeto foi clonada de novo em 29/12/2026**, sem os `.env`. Eles foram recriados e o usuário já preencheu. O backend agora também precisa do `BOT_TOKEN` (o mesmo do bot).
 - **Login testado de ponta a ponta com o Telegram, o Supabase e o Chrome reais** em 29/12/2026 (detalhes no PR #9). A migration V4 já está aplicada no Supabase.
 - **Decisões do usuário (03/12/2026), ainda valendo:** deploy por último, depois do painel pronto e aprovado (talvez nem seja feito); não abrir para outras pessoas por enquanto.
 - **Dados de teste na conta do usuário:** cartão "PennyTeste" (fecha 8, vence 15, limite R$ 3.000), compra parcelada de um fone (3x R$ 200) e 4 gastos avulsos de 02 e 03/12/2026. Ficam como exemplo para o painel; apagar quando o usuário pedir.
-- PRs #1 a #13 mergeados; #14 aberto.
+- PRs #1 a #14 mergeados; #15 aberto.
 
 ---
 
@@ -26,7 +26,7 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ### Painel: o que falta
 - **Tornar o job `panel` obrigatório na proteção da `main`** (Settings → Branches no GitHub): hoje só `backend`, `bot` e `docker` barram o merge. Depende do usuário.
-- **Testar o painel com a conta real** (Telegram e Supabase): os PRs #11 a #14 foram conferidos com banco descartável e Telegram falso.
+- **Painel testado com a conta real em 29/12/2026** (Telegram, Supabase e Chrome do usuário): login, todas as telas, meses, saída e valores iguais aos do banco, sem gravar nada. Falta o Safari e um celular de verdade.
 - **Tema escuro:** saiu na reforma visual (PR #14). Se o usuário sentir falta, desenhar um próprio.
 - **Fora do plano, a decidir:** cor das categorias (guardada, mas sem tela), restaurar categoria ou cartão removido (a API não tem) e editar compra direto na fatura.
 - O cookie é `Secure`. O Chrome aceita em `http://localhost` (conferido); o Safari pode recusar (usar `PANEL_COOKIE_SECURE=false` no `backend/.env`).
@@ -74,7 +74,14 @@ Diário do projeto, usado como contexto externo entre sessões. O [`CLAUDE.md`](
 
 ## Histórico de PRs
 
-### PR #14 — Identidade visual do painel (`feat/panel-identity`) — aberto em 29/12/2026
+### PR #15 — Detalhes do resumo (`fix/panel-summary-details`) — aberto em 30/12/2026
+- Só apareceram com os dados reais do usuário, que não tem orçamentos nem gastos em novembro:
+  - a fatura esticava na largura toda; agora o histórico de seis meses ocupa o lugar dos orçamentos, e o cartão tem largura máxima;
+  - a legenda mostrava linha cheia em mês futuro (o gráfico é pontilhado) e citava o mês passado mesmo sem linha dele.
+- **Lição:** os dados fictícios eram ricos demais. Conferir também uma conta com pouca coisa cadastrada.
+- 5 testes novos (670 no painel).
+
+### PR #14 — Identidade visual do painel (`feat/panel-identity`) — mergeado em 29/12/2026 21:47 UTC
 - **Referências visitadas:** Copilot Money (curva de gasto contra o ideal), Family (mascotes e molas), Mercury (centavos pequenos), Cash App e Revolut (blocos de cor), !Boring Software (objetos táteis), Opal (dígitos que rolam). Do Dribbble ficou o que evitar: grade de cartões iguais com roscas.
 - **O que mudou:** todas as telas, o login e os estados de carregar, falhar e vazio. Mascote recortado da logo em camadas (corpo, moeda e rosto em SVG).
 - **Backend:** `/api/dashboard` ganhou `daily`, `previousDaily` e `history`, com 4 testes em `DashboardChartsTest`.
