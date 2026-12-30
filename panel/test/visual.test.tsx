@@ -56,6 +56,56 @@ describe("visor do resumo", () => {
   });
 });
 
+describe("legenda do gráfico", () => {
+  const item = (dados: HTMLElement, nome: string) => within(dados).queryByText(nome, { selector: "span" });
+
+  test("no mês atual, os dois meses aparecem como linha cheia", async () => {
+    abrirPainel();
+
+    const dados = await regiaoDados();
+    expect(item(dados, "dezembro")).toHaveAttribute("data-line", "solid");
+    expect(item(dados, "novembro")).toHaveAttribute("data-line", "solid");
+  });
+
+  test("em mês futuro, a linha é pontilhada como no gráfico", async () => {
+    backend.quando("GET /api/dashboard", json(200, { ...dezembro, month: "2027-01", daily: [{ date: "2027-01-03", total: 200 }], previousDaily: dezembro.daily }));
+    abrirPainel("/?mes=2027-01");
+
+    const dados = await regiaoDados();
+    expect(item(dados, "janeiro")).toHaveAttribute("data-line", "dotted");
+    expect(item(dados, "dezembro")).toHaveAttribute("data-line", "solid");
+  });
+
+  test("mês passado sem gastos não tem linha, então não entra na legenda", async () => {
+    backend.quando("GET /api/dashboard", json(200, { ...dezembro, previousDaily: [] }));
+    abrirPainel();
+
+    const dados = await regiaoDados();
+    expect(item(dados, "dezembro")).toBeInTheDocument();
+    expect(item(dados, "novembro")).not.toBeInTheDocument();
+  });
+});
+
+describe("ordem dos quadros", () => {
+  const titulos = (dados: HTMLElement) => within(dados).getAllByRole("heading", { level: 2 }).map((titulo) => titulo.textContent);
+
+  test("com orçamentos, eles ficam ao lado das faturas", async () => {
+    backend.quando("GET /api/dashboard", json(200, { ...dezembro, byCategory: [categoria("Lazer", 50, 100, 50)] }));
+    abrirPainel();
+
+    expect(titulos(await regiaoDados())).toEqual(["Para onde foi", "Orçamentos", "Faturas", "Entrou e saiu"]);
+  });
+
+  test("sem orçamentos, o histórico ocupa o lugar deles", async () => {
+    backend.quando("GET /api/dashboard", json(200, { ...dezembro, byCategory: [categoria("Lazer", 50)] }));
+    abrirPainel();
+
+    const dados = await regiaoDados();
+    expect(titulos(dados)).toEqual(["Para onde foi", "Entrou e saiu", "Faturas"]);
+    expect(within(dados).getAllByRole("list", { name: "Entrou e saiu" })).toHaveLength(1);
+  });
+});
+
 describe("gráfico de ritmo", () => {
   const abrirGrafico = async () => {
     abrirPainel();

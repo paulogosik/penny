@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api/client";
+import type { Dashboard } from "../api/types";
 import { Loaded } from "../components/Loaded";
 import { MonthNav } from "../components/MonthNav";
 import { isMonth } from "../lib/month";
@@ -33,18 +34,25 @@ export function DashboardPage() {
     <>
       <MonthNav month={month} isCurrent={month === currentMonth} onChange={(next) => setParams(next === null ? {} : { mes: next })} />
       <Loaded load={dashboard}>
-        {(data) => (
-          <section className="summary" aria-label="Resumo do mês" aria-busy={dashboard.loading}>
-            <Visor data={data} />
-            <CategoryTable month={data.month} categories={data.byCategory} totalExpenses={data.totalExpenses} />
-            <div className="columns">
-              <BudgetList categories={data.byCategory} />
-              <BillList month={data.month} bills={data.creditCardBills} />
-            </div>
-            <History month={data.month} history={data.history} onOpen={(next) => setParams({ mes: next })} />
-          </section>
-        )}
+        {(data) => <Summary data={data} busy={dashboard.loading} onOpen={(next) => setParams({ mes: next })} />}
       </Loaded>
     </>
+  );
+}
+
+function Summary({ data, busy, onOpen }: { data: Dashboard; busy: boolean; onOpen: (month: string) => void }) {
+  const hasBudgets = data.byCategory.some(({ monthlyBudget }) => monthlyBudget !== null);
+  const history = <History month={data.month} history={data.history} onOpen={onOpen} />;
+
+  return (
+    <section className="summary" aria-label="Resumo do mês" aria-busy={busy}>
+      <Visor data={data} />
+      <CategoryTable month={data.month} categories={data.byCategory} totalExpenses={data.totalExpenses} />
+      <div className="columns">
+        {hasBudgets ? <BudgetList categories={data.byCategory} /> : history}
+        <BillList month={data.month} bills={data.creditCardBills} />
+      </div>
+      {hasBudgets && history}
+    </section>
   );
 }

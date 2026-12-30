@@ -223,6 +223,12 @@
   background: #5f74ab;
 }
 
+.pace-legend [data-line="dotted"]::before {
+  width: 20px;
+  border-radius: 0;
+  background: radial-gradient(circle, #dff5ff 1.6px, transparent 2px) 0 50% / 6.66px 4px;
+}
+
 .visor-bottom {
   display: flex;
   flex-wrap: wrap;
@@ -492,6 +498,7 @@
 
 .wallet {
   display: grid;
+  max-width: 440px;
   margin: 22px 0 18px;
 }
 

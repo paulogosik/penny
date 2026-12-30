@@ -48,14 +48,14 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 ### `panel/` — funcionalidades completas, com identidade própria
 - Stack: **React 19 + Vite 8 + TypeScript** (ESM), **react-router** (modo declarativo) e **motion** (animação), sem biblioteca de estado, de componentes ou de gráficos. Site estático servido por **nginx**, que também faz o proxy de `/api`.
 - **Login:** telefone (Brasil por padrão, `+` para outros países) → código do Telegram → dashboard. Reenvio liberado após 60 s; "Já tenho um código" para quem recarregou a página.
-- **Dashboard:** o "visor" (gastos em número grande, ritmo do mês contra o anterior, renda, saldo e a frase do Penny), cofre de moedas por categoria, orçamentos como líquido, faturas como cartões e seis meses de entrou e saiu. Navegação por mês e celular.
+- **Dashboard:** o "visor" (gastos em número grande, ritmo do mês contra o anterior, renda, saldo e a frase do Penny), cofre de moedas por categoria, orçamentos como líquido, faturas como cartões e seis meses de entrou e saiu (sem nenhum orçamento, o histórico ocupa o lugar deles, ao lado das faturas). Navegação por mês e celular.
 - **Gastos (`/gastos`):** lista do mês com filtros de categoria e cartão e paginação, tudo no endereço; editar e excluir em diálogo. Parcela não se edita; excluir remove o parcelamento inteiro.
 - **Novo gasto:** com 1 parcela cria um gasto; de 2 a 99, um parcelamento (o valor digitado é o total, e precisa de cartão).
 - **Rendas (`/rendas`)**, **Cartões (`/cartoes`)** com a fatura de cada mês (`/cartoes/<id>`), **Parcelamentos (`/parcelamentos`)**, **Recorrentes (`/recorrentes`)**, com gastos e rendas fixos, e **Metas (`/metas`)**.
 - **Categorias (`/categorias`):** de gasto (com orçamento) e de renda.
 - **Identidade visual (dez/2026):** branco azulado, azul e laranja vivo, tirados da logo do robô. O Penny é um personagem vivo: olhos seguem o mouse, pisca, muda de humor e engole uma moeda quando algo é salvo. Ver "Identidade visual do painel" em Decisões.
 - Ainda não há: cor das categorias (guardada, sem tela), restaurar item removido (a API não tem) e editar compra pela fatura.
-- **665 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
+- **670 testes** com Vitest + Testing Library (`npm test`), sem rede externa.
 
 ### Infra
 - **Docker:** um `Dockerfile` multi-stage por serviço (`bot/`, `backend/`, `panel/`) e `compose.yaml` na raiz orquestrando tudo (`docker compose up --build`). O backend é publicado só em `127.0.0.1:8080` e o painel só em `127.0.0.1:8081`.
@@ -377,7 +377,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
 
 ## Próximos passos
 Detalhes e status em [`MEMORY.md`](./MEMORY.md).
-- **Painel:** ouvir o usuário sobre o visual novo, usar com a conta real e ajustar.
+- **Painel:** visual aprovado pelo usuário e conferido com a conta real (dez/2026); ajustar conforme o uso.
 - **CD (por último):** só depois do painel pronto e aprovado; escolher hospedagem (bot precisa de processo sempre ligado), publicar imagens no GHCR e fazer deploy a cada merge na `main`.
 - **Backend:** chave de API entre bot e backend, limite de tamanho de requisição e de uso (rate limit, inclusive por IP no login), recibos no Supabase Storage (`receipt_path`), deploy.
 - **Bot:** processar mensagens em paralelo (grammY runner): hoje uma chamada lenta à IA segura as mensagens de todo mundo.
