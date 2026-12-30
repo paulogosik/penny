@@ -2,14 +2,16 @@ import type { Context } from "grammy";
 import { formatarGasto, mensagens } from "../messages.js";
 import { registrarGastoFoto } from "../services/api.js";
 import { responderErro } from "./errors.js";
+import { horarioDeEnvio } from "./sentAt.js";
 
 const TAMANHO_MAXIMO_FOTO = 10 * 1024 * 1024;
 const TEMPO_LIMITE_DOWNLOAD_MS = 30_000;
 
 export async function handlePhoto(ctx: Context): Promise<void> {
-  const fotos = ctx.message?.photo;
+  const mensagem = ctx.message;
+  const fotos = mensagem?.photo;
   const from = ctx.from;
-  if (!fotos || fotos.length === 0 || !from) return;
+  if (!mensagem || !fotos || fotos.length === 0 || !from) return;
 
   const maior = fotos[fotos.length - 1];
   if (!maior) return;
@@ -21,7 +23,7 @@ export async function handlePhoto(ctx: Context): Promise<void> {
   await ctx.replyWithChatAction("typing");
   try {
     const base64 = await baixarComoBase64(ctx, maior.file_id);
-    const gasto = await registrarGastoFoto(from.id, base64, "image/jpeg");
+    const gasto = await registrarGastoFoto(from.id, base64, "image/jpeg", horarioDeEnvio(mensagem));
     await ctx.reply(formatarGasto(gasto));
   } catch (err) {
     await responderErro(ctx, err);

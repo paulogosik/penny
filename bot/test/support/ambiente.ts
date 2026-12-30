@@ -163,6 +163,10 @@ export function foto(de: User, tamanhos: { file_id: string; file_size?: number }
   return mensagem(de, { photo }, chat);
 }
 
+export function enviadaEm(update: Update, instante: string): Update {
+  return { ...update, message: { ...update.message, date: Date.parse(instante) / 1000 } } as Update;
+}
+
 export function interceptarDownloads(t: TestContext, resposta: () => Response): string[] {
   const urls: string[] = [];
   const fetchOriginal = globalThis.fetch;

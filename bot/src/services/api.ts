@@ -21,16 +21,17 @@ export function salvarTelefone(telegramUserId: number, phoneNumber: string): Pro
   return request(telegramUserId, "PUT", "/api/me/phone", { phoneNumber });
 }
 
-export function enviarMensagem(telegramUserId: number, text: string): Promise<MessageResponse> {
-  return request(telegramUserId, "POST", "/api/messages/text", { text });
+export function enviarMensagem(telegramUserId: number, text: string, sentAt: string): Promise<MessageResponse> {
+  return request(telegramUserId, "POST", "/api/messages/text", { text, sentAt });
 }
 
 export function registrarGastoFoto(
   telegramUserId: number,
   imageBase64: string,
   mimeType: string,
+  sentAt: string,
 ): Promise<ExpenseResponse> {
-  return request(telegramUserId, "POST", "/api/expenses/photo", { imageBase64, mimeType });
+  return request(telegramUserId, "POST", "/api/expenses/photo", { imageBase64, mimeType, sentAt });
 }
 
 async function request<T>(telegramUserId: number, method: string, path: string, body: unknown): Promise<T> {

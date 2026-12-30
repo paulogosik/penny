@@ -25,7 +25,7 @@ public class MessageController {
 
     @PostMapping("/text")
     public ResponseEntity<MessageResponse> handleText(@CurrentUser User user, @Valid @RequestBody TextMessageRequest request) {
-        MessageResponse response = messageService.handleText(user, request.text());
+        MessageResponse response = messageService.handleText(user, request.text(), request.sentAt());
         return ResponseEntity.status(response.created() ? HttpStatus.CREATED : HttpStatus.OK).body(response);
     }
 }

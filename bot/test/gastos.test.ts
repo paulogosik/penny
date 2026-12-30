@@ -7,6 +7,7 @@ import {
   TOKEN,
   TelegramFalso,
   capturarErros,
+  enviadaEm,
   foto,
   interceptarDownloads,
   texto,
@@ -30,10 +31,15 @@ describe("gasto por texto", () => {
     const salvo = gasto({ amount: 45, description: "Mercado" });
     backend.responder("POST /api/messages/text", { status: 201, corpo: respostaGasto(salvo) });
 
-    await telegram.enviar(texto(ANA, "   gastei 45 no mercado   "));
+    await telegram.enviar(enviadaEm(texto(ANA, "   gastei 45 no mercado   "), "2026-10-14T23:00:07-03:00"));
 
     assert.deepEqual(backend.chamadas, [
-      { metodo: "POST", caminho: "/api/messages/text", usuario: "1001", corpo: { text: "gastei 45 no mercado" } },
+      {
+        metodo: "POST",
+        caminho: "/api/messages/text",
+        usuario: "1001",
+        corpo: { text: "gastei 45 no mercado", sentAt: "2026-10-15T02:00:07.000Z" },
+      },
     ]);
     assert.deepEqual(
       telegram.chamadas.map((chamada) => chamada.metodo),
@@ -73,13 +79,12 @@ describe("gasto por foto", () => {
     const salvo = gasto({ source: "telegram_photo", amount: 245.7, description: "Supermercado" });
     backend.responder("POST /api/expenses/photo", { status: 201, corpo: salvo });
 
-    await telegram.enviar(
-      foto(ANA, [
-        { file_id: "pequena", file_size: 1_000 },
-        { file_id: "media", file_size: 20_000 },
-        { file_id: "grande", file_size: 150_000 },
-      ]),
-    );
+    const recibo = foto(ANA, [
+      { file_id: "pequena", file_size: 1_000 },
+      { file_id: "media", file_size: 20_000 },
+      { file_id: "grande", file_size: 150_000 },
+    ]);
+    await telegram.enviar(enviadaEm(recibo, "2026-10-14T23:00:07-03:00"));
 
     const getFile = telegram.chamadas.find((chamada) => chamada.metodo === "getFile");
     assert.equal(getFile?.payload["file_id"], "grande");
@@ -89,7 +94,7 @@ describe("gasto por foto", () => {
         metodo: "POST",
         caminho: "/api/expenses/photo",
         usuario: "1001",
-        corpo: { imageBase64: imagem.toString("base64"), mimeType: "image/jpeg" },
+        corpo: { imageBase64: imagem.toString("base64"), mimeType: "image/jpeg", sentAt: "2026-10-15T02:00:07.000Z" },
       },
     ]);
     assert.deepEqual(telegram.textos(), [formatarGasto(salvo)]);

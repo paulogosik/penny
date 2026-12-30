@@ -34,7 +34,7 @@ O **diferencial principal** é a IA para categorização automática de gastos �
 - **Login do painel** sem senha: código de 6 dígitos pelo Telegram e sessão de 30 dias em cookie (`/api/auth/*`).
 - IA: Gemini **`gemini-flash-lite-latest`**, com categorias e cartões do próprio usuário, data no fuso do usuário, detecção de parcelas e cartão, reconhecimento de cadastro de cartão no texto, e nova tentativa automática em erros temporários (429/5xx).
 - Gastos fixos e renda mensal são **gerados automaticamente** (agendador de hora em hora + na subida da aplicação).
-- **172 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
+- **181 testes** automatizados (`./mvnw test`), incluindo integração contra PostgreSQL real via Testcontainers e uma suíte de segurança: isolamento entre usuários em todos os recursos, validação de entradas, formato de erro, saída da IA, RLS, Actuator, CORS, chave do Gemini e login do painel.
 
 ### `bot/` — integrado ao backend
 - Stack: **Node.js + TypeScript** (ESM), **grammy** v1.41.1, **dotenv**.
@@ -94,6 +94,7 @@ bot/src/
 │   ├── contact.ts       # recebe o contato compartilhado e salva o telefone
 │   ├── text.ts          # mensagem de texto: gasto ou cadastro de cartão
 │   ├── photo.ts         # gasto por foto de recibo (baixa e converte para base64)
+│   ├── sentAt.ts        # quando a pessoa enviou a mensagem, em ISO
 │   └── errors.ts        # código de erro do backend → mensagem para o usuário
 └── services/
     └── api.ts           # cliente HTTP do backend (ApiError com status e code)
@@ -190,8 +191,8 @@ O **bot** se identifica pelo cabeçalho **`X-Telegram-User-Id`**; o **painel**, 
 | `POST` | `/api/auth/logout` | Painel: encerra a sessão do cookie |
 | `PUT` / `GET` | `/api/me` | Cadastro idempotente (cria categorias padrão) / perfil |
 | `PUT` | `/api/me/phone` | Só o bot: salva o telefone (normalizado para E.164, único por conta) |
-| `POST` | `/api/messages/text` | Bot: texto → IA → gasto salvo (parcelado vira plano) ou cartão cadastrado/atualizado; resposta com `type` `expense`, `credit_card_created` ou `credit_card_updated` |
-| `POST` | `/api/expenses/photo` | Bot: foto de recibo (base64) → IA → gasto salvo |
+| `POST` | `/api/messages/text` | Bot: texto → IA → gasto salvo (parcelado vira plano) ou cartão cadastrado/atualizado; resposta com `type` `expense`, `credit_card_created` ou `credit_card_updated`. Aceita `sentAt` (instante ISO, opcional) |
+| `POST` | `/api/expenses/photo` | Bot: foto de recibo (base64) → IA → gasto salvo. Aceita `sentAt` (opcional) |
 | `GET` `POST` `PUT` `DELETE` | `/api/expenses` | Painel: listagem paginada com filtros e CRUD manual |
 | `GET` `POST` `DELETE` | `/api/installment-plans` | Compras parceladas |
 | `GET` `POST` `PUT` `DELETE` | `/api/expense-categories`, `/api/income-categories` | Categorias |
@@ -286,6 +287,7 @@ Erros sempre no formato `{ code, message, fields? }`, inclusive 404, 405, 415 e 
   - **Nada depende de animação para aparecer:** entradas de página e de lista são CSS; o `motion` fica para o que precisa dele. Com "reduzir movimento", tudo aparece parado e completo; espera entre itens de lista tem teto (`min(…)`), senão listas longas ficam invisíveis por segundos.
   - **Todo gráfico tem o dado em texto:** o cofre de moedas é `aria-hidden` porque a tabela ao lado traz os valores; o gráfico de ritmo é um `slider` que anda com as setas e diz o valor de cada dia.
 - **Fuso horário por usuário** (`users.timezone`, padrão `America/Sao_Paulo`): "hoje" é calculado no fuso do usuário com um `Clock` injetável (o container roda em UTC).
+  - **Em mensagens do bot, "hoje" é o dia em que a pessoa enviou** (`sentAt`), não o dia em que o servidor processou: o Telegram guarda mensagens por até 24 h com o bot desligado. Sem `sentAt`, ou com horário à frente do servidor, vale o relógio do servidor. "Ontem" no texto também conta a partir do envio.
 
 ## Decisões de estrutura
 - `LICENSE` e `README.md` (visão geral) na raiz; cada subprojeto tem seu `README.md`.
